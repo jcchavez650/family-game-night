@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Family Game Night</title>
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Game Night">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{color-scheme:light dark;
+ --bg:#f2f2f7;--bg2:#ffffff;--card:#ffffff;--card2:#e5e5ea;--fill:rgba(120,120,128,.12);--line:rgba(60,60,67,.18);--text:#000;--dim:rgba(60,60,67,.6);
+ --acc:#007aff;--good:#34c759;--bad:#ff3b30;--red:#ff3b30;--cell:#e5e5ea;--bar:rgba(242,242,247,.78);--radius:14px;--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);--board:#d1d1d6}
+@media (prefers-color-scheme:dark){:root{
+ --bg:#000;--bg2:#1c1c1e;--card:#1c1c1e;--card2:#2c2c2e;--fill:rgba(118,118,128,.24);--line:rgba(84,84,88,.6);--text:#fff;--dim:rgba(235,235,245,.6);
+ --acc:#0a84ff;--good:#30d158;--bad:#ff453a;--red:#ff453a;--cell:#2c2c2e;--bar:rgba(0,0,0,.72);--shadow:none;--board:#3a3a3c}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Inter",system-ui,sans-serif;font-size:17px;letter-spacing:-.01em;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation;transition:opacity .15s,transform .15s}
+button:active{opacity:.55}
+input{font:inherit}
+h1,h2,h3,.fun{margin:0;letter-spacing:-.02em}
+#app{max-width:560px;margin:0 auto;padding:0 16px 48px}
+/* nav bar */
+.top{position:sticky;top:0;z-index:20;margin:0 -16px 12px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line)}
+.top>:first-child{justify-self:start}.top>:last-child{justify-self:end}
+.top h1{font-size:17px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.navbtn{color:var(--acc);font-size:17px;padding:6px 4px;display:inline-flex;align-items:center;gap:2px}
+.navbtn .chev{font-size:26px;line-height:17px;margin-top:-3px;font-weight:300}
+.hero{padding:calc(env(safe-area-inset-top) + 12px) 0 10px;display:flex;align-items:flex-end;gap:12px}
+.hero .hi{flex:1}
+.hero .hi small{color:var(--dim);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.02em}
+.hero .hi h1{font-size:34px;font-weight:700;line-height:1.15;margin-top:2px;letter-spacing:-.03em}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--fill);font-size:22px;display:flex;align-items:center;justify-content:center}
+.chip{color:var(--acc);font-size:15px;font-weight:500;padding:6px 2px;display:inline-flex;align-items:center;gap:4px}
+.btn{background:var(--acc);color:#fff;border-radius:12px;padding:13px 20px;font-weight:600;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.sec{background:var(--fill);color:var(--acc)}
+.btn.good{background:var(--good);color:#fff}
+.btn.bad{background:var(--bad);color:#fff}
+.btn.sm{padding:7px 13px;font-size:15px;border-radius:999px}
+.btn:disabled{opacity:.35}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.c{justify-content:center}
+.sect{margin:26px 4px 8px;font-size:22px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:baseline;justify-content:space-between}
+.sect small{font-size:15px;color:var(--dim);font-weight:400;letter-spacing:0}
+.panel{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.joincard{background:var(--card);border-radius:var(--radius);padding:10px 10px 10px 14px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);margin-top:6px}
+.joincard .lbl{flex:1}
+.joincard .lbl b{display:block;font-size:17px;font-weight:600}
+.joincard .lbl small{color:var(--dim);font-size:13px}
+.gamegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.gcard{background:var(--card);border-radius:18px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:3px;min-height:150px;box-shadow:var(--shadow)}
+.gcard .e{width:54px;height:54px;border-radius:12.5px;background:var(--hue);display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1;margin-bottom:8px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.gcard b{font-size:16px;font-weight:600}
+.gcard small{color:var(--dim);font-size:13px;line-height:1.3;flex:1}
+.gcard .pp{font-size:12px;color:var(--dim);font-weight:500;margin-top:6px}
+/* inset grouped list */
+.mine{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.mrow{display:flex;align-items:center;gap:12px;padding:10px 14px;text-align:left;width:100%;position:relative}
+.mrow+.mrow::before{content:"";position:absolute;top:0;left:66px;right:0;border-top:.5px solid var(--line)}
+.mrow .e{width:40px;height:40px;border-radius:9.5px;background:var(--hue);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.mrow .t{flex:1;min-width:0}
+.mrow .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .t b{font-weight:600;font-size:16px}
+.mrow .sub{color:var(--dim);font-size:13.5px;margin-top:1px}
+.mrow .chev{color:var(--dim);font-size:22px;opacity:.6;margin-left:2px}
+.badge{border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.badge.go{background:var(--acc);color:#fff}
+.badge.wait{color:var(--dim);padding:3px 0}
+.badge.done{color:var(--good);padding:3px 0}
+.codein{text-transform:uppercase;letter-spacing:.25em;font-weight:600;font-size:17px;width:112px;text-align:center;border-radius:10px;border:0;background:var(--fill);color:var(--text);padding:10px 6px;outline:none}
+.tin{flex:1;min-width:0;border-radius:10px;border:0;background:var(--fill);color:var(--text);padding:11px 13px;font-size:17px;outline:none}
+.codein:focus,.tin:focus{box-shadow:0 0 0 2px var(--acc)}
+.players{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.pl{background:var(--card);border-radius:999px;padding:6px 12px;display:flex;align-items:center;gap:6px;font-weight:500;font-size:14px;box-shadow:var(--shadow);border:1.5px solid transparent}
+.pl.active{border-color:var(--acc)}
+.pl .sw{width:9px;height:9px;border-radius:50%}
+.pl .sc{background:var(--fill);border-radius:999px;padding:0 8px;font-size:13px;font-weight:600}
+.status{text-align:center;font-weight:600;font-size:17px;padding:11px 8px;border-radius:12px;margin-bottom:12px;background:var(--card);box-shadow:var(--shadow);color:var(--dim)}
+.status.me{background:var(--acc);color:#fff}
+.msg{text-align:center;color:var(--dim);font-weight:500;margin:-4px 0 12px;font-size:14px}
+.result{margin-top:16px;text-align:center;background:var(--card);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+.result h2{font-size:28px;font-weight:700;margin-bottom:14px}
+.lobby{text-align:center;padding:24px 16px}
+.bigcode{font-size:56px;font-weight:700;letter-spacing:.12em;margin:4px 0;color:var(--text);font-variant-numeric:tabular-nums}
+/* boards */
+.grid{display:grid;gap:4px;width:min(92vw,470px);margin:0 auto}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--cell);font-size:20px;padding:0;position:relative;min-width:0}
+.cell.big{font-size:min(18vw,80px);font-weight:300;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}
+.ttt{gap:8px;width:min(80vw,360px)}
+.piece{width:80%;height:80%;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:60%}
+.blue{background:#0a5bd6;padding:8px;border-radius:20px;gap:6px}
+.blue .cell{background:transparent;border-radius:50%}
+.hole{width:84%;height:84%;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+.cell.last .piece{outline:3px solid #fff8}
+.gomoku{gap:1px;background:#b98a55;padding:5px;border-radius:14px}
+.gomoku .cell{border-radius:2px;background:#d9a45c}
+.gomoku .piece{width:86%;height:86%}
+.hint{width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.55)}
+.checker .cell{border-radius:0}
+.checker{gap:0;border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.cell.dk{background:#7d8fa8}.cell.lt{background:#e8edf3}
+.cell.sel{box-shadow:inset 0 0 0 3px var(--acc)}
+.cell.tgt::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,122,255,.75)}
+.cell.lastmv{box-shadow:inset 0 0 0 999px rgba(255,204,0,.35)}
+.cell.chk{box-shadow:inset 0 0 0 999px #ff5a5f99}
+.chess .piece-t{font-size:min(9vw,44px);line-height:1}
+.pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}
+.pb{color:#111;text-shadow:0 0 2px #fff8}
+.dots{display:grid;width:min(88vw,420px);aspect-ratio:1;margin:0 auto}
+.dd{background:var(--text);border-radius:50%}
+.ln{background:transparent;position:relative;padding:0}
+.ln::after{content:"";position:absolute;background:var(--lc,var(--fill));border-radius:4px}
+.ln.hz::after{left:0;right:0;top:50%;height:7px;transform:translateY(-50%)}
+.ln.vt::after{top:0;bottom:0;left:50%;width:7px;transform:translateX(-50%)}
+.bx{display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:4px}
+.sea .cell{background:#5ac8fa;border-radius:4px;font-size:16px}
+.sea{gap:2px}
+.sea .cell.ship{background:#8e8e93}
+.sea .cell.hit{background:#ff3b30}
+.sea .cell.sunk{background:#7a1a14}
+.sea .cell.miss::after{content:"";width:24%;height:24%;border-radius:50%;background:#ffffffaa}
+.small{width:min(62vw,280px)}
+.mancala{display:grid;grid-template-columns:1fr repeat(6,1fr) 1fr;grid-template-rows:1fr 1fr;gap:6px;background:#c8a27a;padding:10px;border-radius:26px;width:min(96vw,480px);margin:0 auto}
+.pit{background:#8a6542;border-radius:50%;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#fff;padding:0;box-shadow:inset 0 3px 6px rgba(0,0,0,.35)}
+.pit.store{grid-row:span 2;border-radius:30px;aspect-ratio:auto;font-size:22px}
+.pit.go{box-shadow:inset 0 3px 6px #0008,0 0 0 3px var(--acc)}
+.seeds{font-size:8px;line-height:8px;color:#ffe2b8;max-width:80%;word-break:break-all;text-align:center}
+.kbd{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px}
+.kbd button{background:var(--card);box-shadow:0 1px 0 rgba(0,0,0,.3);border-radius:6px;font-weight:400 !important;min-width:30px;height:44px;font-weight:800;font-size:17px;flex:1 0 8%;max-width:44px}
+.kbd button.wide{max-width:none;flex:1 0 12%;font-size:13px !important}
+.kbd button.g{background:#34c759;color:#fff}.kbd button.y{background:#ffcc00;color:#000}.kbd button.x{background:var(--card2);color:var(--dim)}
+.word{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.word span{width:32px;height:42px;border-bottom:3px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+.word span.sp{border:0;width:14px}
+.balloons{font-size:38px;text-align:center;letter-spacing:4px;min-height:48px}
+.wg{display:grid;gap:5px;justify-content:center;margin:6px auto}
+.wg div{width:46px;height:46px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;border-radius:10px;font-weight:600 !important}
+.wg .g{background:#34c759;border-color:#34c759;color:#fff}.wg .y{background:#ffcc00;border-color:#ffcc00;color:#000}.wg .x{background:#8e8e93;border-color:#8e8e93;color:#fff}
+.memo .cell{font-size:min(10vw,40px);background:var(--card);border-radius:14px;box-shadow:var(--shadow)}
+.memo .cell.back{background:linear-gradient(160deg,#5ac8fa,#007aff)}
+.memo .cell.back::after{content:"";width:34%;height:34%;border-radius:30%;border:2.5px solid rgba(255,255,255,.6)}
+.memo .cell.pend{background:var(--card);box-shadow:0 0 0 2px var(--bad)}
+.rps{font-size:50px;background:var(--card);border-radius:24px;width:96px;height:96px;box-shadow:var(--shadow)}
+.dice{font-size:70px;line-height:1;text-align:center;color:var(--text)}
+.snl{gap:2px}
+.snl .cell{border-radius:5px;font-size:10px;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:1px}
+.snl .n{font-size:9px;color:#fff9;text-align:left}
+.snl .ic{font-size:10px;text-align:center;white-space:nowrap}
+.snl .tk{display:flex;flex-wrap:wrap;justify-content:center;font-size:14px;line-height:1}
+.ludo{display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:2px;width:min(94vw,470px);aspect-ratio:1;margin:0 auto}
+.ludo .rc{background:var(--card);box-shadow:var(--shadow);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;padding:1px}
+.ludo .mid{grid-area:2/2/11/11;background:var(--card);box-shadow:var(--shadow);border-radius:12px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px;font-size:14px}
+.tok{width:42%;height:42%;min-width:9px;min-height:9px;border-radius:50%;border:1.5px solid #fff;font-size:8px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center}
+.hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.card{width:54px;height:78px;background:#fff;color:#111;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:20px;box-shadow:0 2px 4px #0006;line-height:1.1}
+.card.red{color:#d22}
+.card.big{width:74px;height:104px;font-size:28px}
+.card.ok{box-shadow:0 0 0 3px var(--acc),0 2px 4px #0006}
+.card.no{opacity:.45}
+.card.back{background:repeating-linear-gradient(45deg,#3b5bdb,#3b5bdb 6px,#5c7cfa 6px,#5c7cfa 12px)}
+canvas.draw{width:100%;max-width:470px;aspect-ratio:1;background:#fff;border-radius:16px;box-shadow:var(--shadow);touch-action:none;display:block;margin:0 auto}
+.swatch{width:32px;height:32px;border-radius:50%;border:3px solid transparent}
+.swatch.on{border-color:var(--acc);transform:scale(1.12)}
+.log{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px}
+.log div{background:var(--card);box-shadow:var(--shadow);border-radius:8px;padding:6px 10px}
+.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.face{background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:700;position:relative}
+.face .f{font-size:min(9vw,40px);line-height:1.15}
+.face .acc{position:absolute;top:2px;right:4px;font-size:16px}
+.face.down{opacity:.22;filter:grayscale(1)}
+.face.pickme{box-shadow:0 0 0 2.5px var(--acc)}
+.pegs{display:flex;gap:4px;justify-content:center;font-size:26px}
+.cbrow{display:flex;align-items:center;gap:10px;justify-content:center;background:var(--fill);border-radius:10px;padding:4px 8px;margin:3px 0}
+.cbrow .fb{font-size:13px;min-width:70px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--bar);color:var(--text) !important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 8px 30px rgba(0,0,0,.2);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:99;max-width:90vw;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .panel{width:100%;max-width:420px}
+.emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.emojis button{font-size:28px;background:var(--fill);border-radius:12px;padding:6px 0;border:2px solid transparent}
+.emojis button.on{border-color:var(--acc)}
+table.sc{width:100%;border-collapse:collapse;font-size:14px}
+table.sc td,table.sc th{padding:7px 6px;text-align:left;border-bottom:1px solid var(--card)}
+table.sc th{color:var(--dim);font-size:12px}
+.muted{color:var(--dim);font-size:14px}
+.center{text-align:center}
+.mt{margin-top:12px}
+/* ---------- v3: chat, badges, animations ---------- */
+.room{padding-bottom:110px}
+.r-chat:empty{display:none}
+.chatbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,560px);z-index:30;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+.reacts{display:flex;gap:2px;flex:1;justify-content:space-between}
+.reacts button{font-size:24px;width:40px;height:40px;border-radius:50%}
+.reacts button:active{background:var(--fill);transform:scale(1.25)}
+.pillbtn{background:var(--fill);color:var(--acc);font-weight:600;font-size:15px;border-radius:999px;padding:9px 13px;position:relative;white-space:nowrap}
+.dotn{background:var(--bad);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px;margin-left:4px}
+.floaty{position:fixed;bottom:90px;font-size:60px;z-index:60;pointer-events:none;animation:floatup 1.9s ease-out forwards}
+@keyframes floatup{0%{transform:translateY(0) scale(.4);opacity:0}15%{transform:translateY(-30px) scale(1.2);opacity:1}100%{transform:translateY(-420px) scale(1);opacity:0}}
+.bubble{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:70;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--bar);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:dropin .35s cubic-bezier(.2,.9,.3,1.2);font-size:15px;transition:opacity .4s,transform .4s}
+.bubble.out{opacity:0;transform:translate(-50%,-20px)}
+.bubble .be{font-size:30px}
+@keyframes dropin{from{transform:translate(-50%,-80px);opacity:0}}
+.sheetwrap{align-items:flex-end;padding:0}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:6px 16px calc(14px + env(safe-area-inset-bottom));max-height:86vh;display:flex;flex-direction:column;animation:sheetup .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes sheetup{from{transform:translateY(100%)}}
+.grabber{width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;padding:4px 0 8px}
+.sheethead b{font-size:17px}
+.msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 0;min-height:140px;max-height:42vh}
+.msgs .m{align-self:flex-start;max-width:78%;background:var(--card2);padding:8px 12px;border-radius:18px;font-size:16px}
+.msgs .m small{display:block;color:var(--dim);font-size:12px;margin-bottom:1px}
+.msgs .m.mine{align-self:flex-end;background:var(--acc);color:#fff}
+.presets{display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.presets::-webkit-scrollbar{display:none}
+.presets button{flex:none;background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:8px 12px;font-size:14px}
+.notifcard,.streak{width:100%;margin-top:10px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;padding:12px 14px}
+.notifcard .ni{width:36px;height:36px;border-radius:9px;background:#ff3b30;display:flex;align-items:center;justify-content:center;font-size:20px}
+.notifcard b{display:block;font-size:16px;font-weight:600}
+.notifcard small{color:var(--dim);font-size:13px}
+.notifcard .chev,.streak .chev{color:var(--dim);font-size:22px;opacity:.6}
+.streak{justify-content:space-between;font-size:15px}
+.streak b{font-size:17px}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:14px}
+.seg button{flex:1;padding:7px 0;border-radius:7px;font-size:14px;font-weight:500}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.rank{width:26px;text-align:center;font-weight:700;color:var(--dim)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bdg{background:var(--card);box-shadow:var(--shadow);border-radius:14px;padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.bdg .be{font-size:34px}
+.bdg b{font-size:13px}
+.bdg small{font-size:11px;color:var(--dim);line-height:1.25}
+.bdg.locked{opacity:.4;filter:grayscale(1)}
+/* move animations (only right after a change) */
+.anim .cell.last .piece{animation:pop .35s cubic-bezier(.2,.9,.3,1.4)}
+.anim .blue .cell.last .piece{animation:drop .45s cubic-bezier(.5,0,.6,1.3)}
+@keyframes drop{from{transform:translateY(-560%)}}
+@keyframes pop{from{transform:scale(.2);opacity:.3}}
+.anim .cell.lastmv .piece,.anim .cell.lastmv .piece-t{animation:pop .3s ease-out}
+.anim .memo .cell:not(.back){animation:flip .35s ease-out}
+@keyframes flip{from{transform:rotateY(90deg)}}
+.anim .dice{animation:roll .5s ease-out}
+@keyframes roll{0%{transform:rotate(-200deg) scale(.4)}70%{transform:rotate(15deg) scale(1.15)}100%{transform:none}}
+.anim .sea .cell.hit,.anim .sea .cell.sunk{animation:pop .4s}
+.status.me{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 5px rgba(0,122,255,.25)}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>// ================= Family Game Night — core =================
+const SUPA_URL = 'https://jwjckgwfhpslrhxfrubw.supabase.co';
+const SUPA_KEY = 'sb_publishable_q5r0XVTDTDj46IZsWKUAeQ_wljutxBf';
+const SEAT = ['#ff3b30', '#007aff', '#ff9500', '#34c759'];
+const AVATARS = ['🦁','🐯','🐼','🦊','🐸','🐵','🦄','🐲','🐙','🦖','🐧','🐨','🚀','⚽','🏀','🎮','🌟','🍕','🤖','👾','🦈','🐝','🦉','🐶'];
+const G = {}; const ORDER = [];
+function reg(def) { G[def.id] = def; ORDER.push(def.id); }
+
+// ---------- tiny DOM helper ----------
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style' && typeof v === 'object') { for (const sk in v) { if (v[sk] == null) continue; if (sk.startsWith('--')) e.style.setProperty(sk, v[sk]); else e.style[sk] = v[sk]; } }
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(9)) { if (c == null || c === false) continue; e.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return e;
+}
+const $ = s => document.querySelector(s);
+const rand = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const range = n => [...Array(n).keys()];
+const clone = o => JSON.parse(JSON.stringify(o));
+function grid(R, C, fn, cls) { const g = h('div', { class: 'grid ' + (cls || ''), style: { gridTemplateColumns: `repeat(${C},1fr)` } }); for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) g.append(fn(r, c)); return g; }
+function dot(color, inner) { return h('div', { class: 'piece', style: { background: color } }, inner); }
+function topScorers(sc) { const m = Math.max(...sc); return sc.map((v, i) => v === m ? i : -1).filter(i => i >= 0); }
+let toastT;
+function toast(msg) { let t = $('.toast'); if (!t) { t = h('div', { class: 'toast' }); document.body.append(t); } t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600); }
+
+// ---------- identity ----------
+let ME = null;
+try { ME = JSON.parse(localStorage.getItem('fg_me') || 'null'); } catch (e) { }
+function saveMe() { try { localStorage.setItem('fg_me', JSON.stringify(ME)); } catch (e) { } }
+function uid() { return (crypto.randomUUID ? crypto.randomUUID() : 'u' + Date.now() + Math.random().toString(36).slice(2)); }
+
+// ---------- data layer (Supabase, or in-memory mock for testing) ----------
+const DB = (() => {
+  if (window.FG_MOCK) {
+    const rooms = new Map(), results = [], subs = [], msgs = [], msubs = [];
+    const emit = row => setTimeout(() => subs.forEach(f => f(clone(row))), 5);
+    return {
+      mock: true, rooms,
+      get: async code => rooms.has(code) ? clone(rooms.get(code)) : null,
+      insert: async row => { if (rooms.has(row.code)) return false; const r = { ...clone(row), version: 0, updated_at: new Date().toISOString() }; rooms.set(row.code, r); emit(r); return true; },
+      update: async (code, ver, patch) => { const r = rooms.get(code); if (!r || r.version !== ver) return null; Object.assign(r, clone(patch), { updated_at: new Date().toISOString() }); emit(r); return clone(r); },
+      mine: async id => [...rooms.values()].filter(r => r.players.some(p => p.id === id)).map(clone).reverse(),
+      results: async () => clone(results),
+      addResult: async r => { results.unshift({ ...r, created_at: new Date().toISOString() }); },
+      subscribe: f => subs.push(f),
+      saveSub: async () => { }, notify: async b => { (window.FG_NOTIFS = window.FG_NOTIFS || []).push(b); },
+      msgs: async room => clone(msgs.filter(m => m.room === room)),
+      sendMsg: async m => { const r = { ...clone(m), id: msgs.length + 1, created_at: new Date().toISOString() }; msgs.push(r); setTimeout(() => msubs.forEach(f => f(clone(r))), 5); },
+      subscribeMsgs: f => msubs.push(f),
+    };
+  }
+  const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+  return {
+    get: async code => { const { data, error } = await sb.from('fg_rooms').select('*').eq('code', code).maybeSingle(); if (error) throw error; return data; },
+    insert: async row => { const { error } = await sb.from('fg_rooms').insert(row); if (error) { if (error.code === '23505') return false; throw error; } return true; },
+    update: async (code, ver, patch) => { const { data, error } = await sb.from('fg_rooms').update({ ...patch, updated_at: new Date().toISOString() }).eq('code', code).eq('version', ver).select(); if (error) throw error; return data && data.length ? data[0] : null; },
+    mine: async id => { const { data, error } = await sb.from('fg_rooms').select('*').filter('players', 'cs', JSON.stringify([{ id }])).order('updated_at', { ascending: false }).limit(30); if (error) throw error; return data || []; },
+    results: async () => { const { data, error } = await sb.from('fg_results').select('*').order('created_at', { ascending: false }).limit(1000); if (error) throw error; return data || []; },
+    addResult: async r => { await sb.from('fg_results').insert(r); },
+    saveSub: async (sub, pid) => { const { error } = await sb.rpc('fg_save_sub', { p_endpoint: sub.endpoint, p_player: pid, p_sub: sub }); if (error) throw error; },
+    notify: async body => { await sb.functions.invoke('fg-notify', { body }); },
+    msgs: async room => { const { data, error } = await sb.from('fg_messages').select('*').eq('room', room).order('created_at', { ascending: false }).limit(40); if (error) throw error; return (data || []).reverse(); },
+    sendMsg: async m => { const { error } = await sb.from('fg_messages').insert(m); if (error) throw error; },
+    subscribeMsgs: f => { sb.channel('fg_msgs_all').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'fg_messages' }, p => { if (p.new) f(p.new); }).subscribe(); },
+    subscribe: f => { sb.channel('fg_rooms_all').on('postgres_changes', { event: '*', schema: 'public', table: 'fg_rooms' }, p => { if (p.new && p.new.code) f(p.new); }).subscribe(); },
+  };
+})();
+
+// ---------- room logic ----------
+let cur = null;           // current room row
+const uiMap = new Map();  // per-room local UI state
+const mineCache = new Map();
+function seatOf(row) { return ME ? row.players.findIndex(p => p.id === ME.id) : -1; }
+function needs(row, i) {
+  if (!row || row.status !== 'playing' || !row.state || i < 0) return false;
+  const def = G[row.game], s = row.state;
+  if (s.winners) return false;
+  return def.needs ? def.needs(s, i) : s.turn === i;
+}
+function playerNames(row, idxs) { return idxs.map(i => row.players[i] ? row.players[i].emoji + ' ' + row.players[i].name : '?'); }
+
+async function mutate(code, fn) {
+  for (let tries = 0; tries < 8; tries++) {
+    let row = (cur && cur.code === code) ? cur : await DB.get(code);
+    if (!row) { toast('Game not found'); return false; }
+    const nx = clone(row);
+    const wasDone = !!(row.state && row.state.winners);
+    if (fn(nx) === false) return false;
+    nx.version = row.version + 1;
+    if (nx.state && nx.state.winners && nx.status === 'playing') nx.status = 'done';
+    if (cur && cur.code === code) { cur = nx; render(); }
+    let res;
+    try { res = await DB.update(code, row.version, { players: nx.players, status: nx.status, state: nx.state, version: nx.version }); }
+    catch (e) { console.error(e); toast('Connection hiccup — try that again'); cur = await DB.get(code).catch(() => cur); render(); return false; }
+    if (res) {
+      if (cur && cur.code === code && res.version >= cur.version) { cur = res; }
+      try { afterCommit(row, res); if (cur && cur.code === code) onRoomChanged(row, res, true); } catch (e) { console.error(e); }
+      if (!wasDone && nx.state && nx.state.winners) DB.addResult({ room: code, game: nx.game, players: nx.players, winners: nx.state.winners.map(i => nx.players[i] && nx.players[i].id).filter(Boolean) }).catch(() => { });
+      return true;
+    }
+    // someone else moved first — reload and retry on the fresh state
+    const fresh = await DB.get(code);
+    if (!fresh) return false;
+    if (cur && cur.code === code) { cur = fresh; render(); }
+  }
+  toast('Busy — try again'); return false;
+}
+function act(fn) { const code = cur.code; return mutate(code, row => { if (!row.state) return false; return fn(row.state, row); }); }
+
+async function createRoom(gameId) {
+  const def = G[gameId];
+  const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  for (let i = 0; i < 10; i++) {
+    const code = range(4).map(() => L[rand(L.length)]).join('');
+    const ok = await DB.insert({ code, game: gameId, status: 'lobby', players: [{ id: ME.id, name: ME.name, emoji: ME.emoji }], state: null, version: 0 }).catch(e => { console.error(e); toast('Could not reach the server'); return null; });
+    if (ok === null) return;
+    if (ok) { location.hash = '#/r/' + code; return; }
+  }
+}
+function startGame(row) { const def = G[row.game]; row.status = 'playing'; row.state = def.init(row.players.length, null, row.players); }
+async function joinRoom(code) {
+  return mutate(code, row => {
+    if (row.players.some(p => p.id === ME.id)) return false;
+    const def = G[row.game];
+    if (row.status !== 'lobby' || row.players.length >= def.max) { toast('That game is full or already started'); return false; }
+    row.players.push({ id: ME.id, name: ME.name, emoji: ME.emoji });
+    if (row.players.length >= def.max) startGame(row);
+  });
+}
+
+// ---------- notifications ----------
+const lastNeeds = new Map();
+function checkAlert(row) {
+  const i = seatOf(row); if (i < 0) return;
+  const n = needs(row, i), was = lastNeeds.get(row.code);
+  lastNeeds.set(row.code, n);
+  if (n && was === false) {
+    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      try { navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification('Your turn! ' + G[row.game].emoji, { body: G[row.game].name + ' — tap to play', tag: row.code, data: { code: row.code } })).catch(() => new Notification('Your turn! ' + G[row.game].emoji, { body: G[row.game].name })); } catch (e) { }
+    }
+  }
+  updateTitle();
+}
+function updateTitle() {
+  let k = 0; for (const r of mineCache.values()) if (needs(r, seatOf(r))) k++;
+  if (cur && needs(cur, seatOf(cur)) && !mineCache.has(cur.code)) k++;
+  document.title = (k ? `(${k}) ` : '') + 'Family Game Night';
+}
+
+DB.subscribe(row => {
+  if (ME && row.players && row.players.some(p => p.id === ME.id)) { mineCache.set(row.code, row); checkAlert(row); }
+  if (cur && row.code === cur.code && row.version >= cur.version) { const prev = cur; cur = row; if (route().name === 'room') { render(); if (row.version > prev.version) onRoomChanged(prev, row, false); } }
+  else if (route().name === 'home' && mineCache.has(row.code)) render();
+});
+
+DB.subscribeMsgs(m => { try { onIncomingMsg(m); } catch (e) { console.error(e); } });
+
+// ---------- routing ----------
+function route() {
+  const m = location.hash.match(/^#\/r\/([A-Za-z]{4})/);
+  if (m) return { name: 'room', code: m[1].toUpperCase() };
+  if (location.hash.startsWith('#/scores')) return { name: 'scores' };
+  return { name: 'home' };
+}
+window.addEventListener('hashchange', () => { onRoute(); });
+async function onRoute() {
+  const r = route();
+  if (!ME) { render(); return; }
+  if (r.name === 'room') {
+    if (!cur || cur.code !== r.code) { cur = null; render(); try { cur = await DB.get(r.code); } catch (e) { toast('Could not load game'); } if (!cur) cur = { code: r.code, missing: true }; }
+    render();
+    if (cur && !cur.missing) loadMsgs(cur.code);
+    if (cur && !cur.missing) { lastNeeds.set(cur.code, needs(cur, seatOf(cur))); if (seatOf(cur) < 0 && cur.status === 'lobby') { /* show join button */ } }
+  } else { cur = null; render(); if (r.name === 'home') loadMine(); if (r.name === 'scores') loadScores(); }
+  window.scrollTo(0, 0);
+}
+async function loadMine() {
+  try { const rows = await DB.mine(ME.id); mineCache.clear(); rows.forEach(r => { mineCache.set(r.code, r); lastNeeds.set(r.code, needs(r, seatOf(r))); }); updateTitle(); if (route().name === 'home') render(); } catch (e) { console.error(e); }
+}
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !ME) return;
+  if (cur && !cur.missing) { const f = await DB.get(cur.code).catch(() => null); if (f && f.version >= cur.version) { cur = f; render(); } }
+  if (route().name === 'home') loadMine();
+});
+setInterval(async () => { // safety net if realtime drops
+  if (document.hidden || !cur || cur.missing) return;
+  const f = await DB.get(cur.code).catch(() => null);
+  if (f && cur && f.code === cur.code && f.version > cur.version) { cur = f; render(); checkAlert(f); }
+}, 8000);
+
+// ---------- views ----------
+function render() {
+  const app = $('#app');
+  if (!ME) return renderProfile(app, true);
+  const r = route();
+  if (r.name === 'room') return renderRoom(app);
+  app.dataset.view = r.name;
+  app.innerHTML = '';
+  if (r.name === 'scores') return renderScores(app);
+  renderHome(app);
+}
+
+function topbar(title, left, right) { return h('div', { class: 'top' }, left || h('span'), h('h1', null, title), right || h('span')); }
+function meChip() { return h('button', { class: 'chip', onclick: () => renderProfile($('#app'), false) }, ME.emoji, ' ', ME.name); }
+
+const HUES = [['#ff6961', '#ff3b30'], ['#bf8bff', '#af52de'], ['#64d2ff', '#007aff'], ['#ffd60a', '#ff9f0a'], ['#ff8fab', '#ff2d55'], ['#66e08a', '#34c759'], ['#7d7aff', '#5856d6'], ['#ffb340', '#ff9500'], ['#70d7ff', '#30b0c7'], ['#a2845e', '#8e6e4c']];
+const hueOf = id => { const k = ORDER.indexOf(id) % HUES.length, [a, b] = HUES[k < 0 ? 0 : k]; return { '--hue': `linear-gradient(135deg,${a},${b})`, '--hue2': a }; };
+function renderHome(app) {
+  const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  app.append(h('div', { class: 'hero' }, h('div', { class: 'hi' }, h('small', null, greet + ', ' + ME.name), h('h1', null, 'Game Night')), h('button', { class: 'avatar', onclick: () => renderProfile($('#app'), false) }, ME.emoji)));
+  const inp = h('input', { class: 'codein', maxlength: 4, placeholder: 'CODE', autocapitalize: 'characters', autocomplete: 'off' });
+  const go = () => { const c = inp.value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(c)) location.hash = '#/r/' + c; else toast('Enter the 4-letter code'); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  const ps = pushState();
+  app.append(h('div', { class: 'joincard' }, h('div', { class: 'lbl' }, h('b', null, 'Join a game'), h('small', null, 'Type the code you were sent')), inp, h('button', { class: 'btn', style: { padding: '10px 16px', fontSize: '16px' }, onclick: go }, 'Join')));
+  if (ps !== 'on' && ps !== 'unsupported') app.append(h('button', { class: 'notifcard', onclick: enablePush }, h('span', { class: 'ni' }, '🔔'), h('div', { style: { flex: 1, textAlign: 'left' } }, h('b', null, ps === 'blocked' ? 'Notifications are blocked' : 'Turn on notifications'), h('small', null, ps === 'ios-install' ? 'First: Share → Add to Home Screen, then open from there' : ps === 'blocked' ? 'Allow them for this site in your phone’s Settings' : 'Get a buzz when it’s your turn or someone messages')), h('span', { class: 'chev' }, '›')));
+  if (myStats && (myStats.streak >= 2 || myStats.badges.length)) app.append(h('button', { class: 'streak', onclick: () => { scoreTab = 'badges'; location.hash = '#/scores'; } }, myStats.streak >= 2 ? h('span', null, '🔥 ', h('b', null, myStats.streak), '-day streak') : null, h('span', null, '🏅 ', h('b', null, myStats.badges.length), ' badge', myStats.badges.length === 1 ? '' : 's'), h('span', null, '🏆 ', h('b', null, myStats.wins), ' wins'), h('span', { class: 'chev' }, '›')));
+  const rows = [...mineCache.values()].filter(r => G[r.game] && (r.status !== 'done' || Date.now() - new Date(r.updated_at) < 36e5 * 24)).sort((a, b) => (needs(b, seatOf(b)) - needs(a, seatOf(a))) || (new Date(b.updated_at) - new Date(a.updated_at)));
+  if (rows.length) {
+    const nTurn = rows.filter(r => needs(r, seatOf(r))).length;
+    app.append(h('div', { class: 'sect' }, 'Your games', h('small', null, nTurn ? `${nTurn} need you` : '')));
+    app.append(h('div', { class: 'mine' }, rows.slice(0, 12).map(r => {
+      const def = G[r.game], i = seatOf(r), myT = needs(r, i);
+      const others = r.players.filter(p => p.id !== ME.id).map(p => p.emoji + ' ' + p.name).join(', ') || 'Waiting for players';
+      let badge;
+      if (r.status === 'lobby') badge = h('span', { class: 'badge wait' }, 'Lobby');
+      else if (r.status === 'done') badge = h('span', { class: 'badge done' }, r.state.winners.includes(i) ? 'Won 🏆' : 'Done');
+      else badge = myT ? h('span', { class: 'badge go' }, 'Your turn') : h('span', { class: 'badge wait' }, 'Waiting');
+      return h('button', { class: 'mrow' + (myT ? ' go' : ''), onclick: () => location.hash = '#/r/' + r.code }, h('span', { class: 'e', style: hueOf(r.game) }, def.emoji), h('div', { class: 't' }, h('div', null, h('b', null, def.name)), h('div', { class: 'sub' }, others, ' · ', r.code)), unread.get(r.code) ? h('span', { class: 'dotn' }, '💬') : null, badge, h('span', { class: 'chev' }, '›'));
+    })));
+  }
+  app.append(h('div', { class: 'sect' }, 'All Games', h('small', null, ORDER.length)));
+  app.append(h('div', { class: 'gamegrid' }, ORDER.map(id => { const d = G[id]; return h('button', { class: 'gcard', style: hueOf(id), onclick: () => createRoom(id) }, h('span', { class: 'e' }, d.emoji), h('b', null, d.name), h('small', null, d.blurb), h('span', { class: 'pp' }, d.min === d.max ? `${d.min} players` : `${d.min}–${d.max} players`)); })));
+  const extras = h('div', { class: 'row c', style: { marginTop: '22px' } }, h('button', { class: 'btn sec sm', onclick: () => location.hash = '#/scores' }, '🏆 Scoreboard'), h('button', { class: 'btn sec sm', onclick: toggleSound }, SND.on ? '🔊 Sound on' : '🔇 Sound off'));
+  app.append(extras);
+  if (!isStandalone) app.append(h('p', { class: 'muted center' }, 'Tip: Share → “Add to Home Screen” to use it like an app.'));
+}
+
+function renderProfile(app, first) {
+  let emoji = (ME && ME.emoji) || AVATARS[rand(AVATARS.length)];
+  const name = h('input', { class: 'tin', maxlength: 14, placeholder: 'Your name', value: ME ? ME.name : '' });
+  const pick = h('div', { class: 'emojis' });
+  const draw = () => { pick.innerHTML = ''; AVATARS.forEach(a => pick.append(h('button', { class: a === emoji ? 'on' : '', onclick: () => { emoji = a; draw(); } }, a))); };
+  draw();
+  const save = () => {
+    const n = name.value.trim(); if (!n) return toast('Type your name');
+    ME = { id: ME ? ME.id : uid(), name: n, emoji }; saveMe(); modal.remove(); onRoute();
+  };
+  const modal = h('div', { class: 'modal' }, h('div', { class: 'panel' }, h('h2', null, first ? '👋 Who’s playing?' : 'Your profile'), h('p', { class: 'muted' }, 'Pick a name and a buddy. Each phone keeps its own player.'), name, pick, h('div', { class: 'row' }, h('button', { class: 'btn', style: { flex: 1 }, onclick: save }, first ? "Let's play!" : 'Save'), first ? null : h('button', { class: 'btn sec', onclick: () => modal.remove() }, 'Cancel'))));
+  document.querySelectorAll('.modal').forEach(m => m.remove());
+  document.body.append(modal);
+  if (first) setTimeout(() => name.focus(), 50);
+}
+
+function renderRoom(app) {
+  const row = cur;
+  if (!row) { app.innerHTML = ''; app.append(topbar('Loading…', backBtn())); return; }
+  if (row.missing) { app.innerHTML = ''; app.append(topbar('Not found', backBtn()), h('div', { class: 'panel center' }, h('p', null, `No game with code ${row.code}.`), h('button', { class: 'btn', onclick: () => location.hash = '#/' }, 'Back home'))); return; }
+  const def = G[row.game];
+  let shell = app.querySelector('.room');
+  if (!shell || shell.dataset.code !== row.code) {
+    app.innerHTML = ''; app.dataset.view = 'room';
+    shell = h('div', { class: 'room', 'data-code': row.code },
+      h('div', { class: 'r-top' }), h('div', { class: 'r-players' }), h('div', { class: 'r-status' }), h('div', { class: 'r-el' }), h('div', { class: 'r-fixed' }), h('div', { class: 'r-el2' }), h('div', { class: 'r-foot' }), h('div', { class: 'r-chat' }));
+    app.append(shell);
+  }
+  const Q = s => shell.querySelector(s);
+  const me = seatOf(row);
+  Q('.r-top').replaceChildren(topbar(def.emoji + ' ' + def.name, backBtn(), h('button', { class: 'navbtn', onclick: () => share(row) }, row.code, ' ', h('span', { style: { fontSize: '19px' } }, '⇪'))));
+  const el = Q('.r-el'), el2 = Q('.r-el2'), fixed = Q('.r-fixed'), foot = Q('.r-foot'), status = Q('.r-status');
+  el.replaceChildren(); el2.replaceChildren(); foot.replaceChildren(); status.replaceChildren();
+  // players bar
+  const s = row.state;
+  Q('.r-players').replaceChildren(h('div', { class: 'players' }, row.players.map((p, i) => h('div', { class: 'pl' + (row.status === 'playing' && needs(row, i) ? ' active' : '') }, h('span', { class: 'sw', style: { background: SEAT[i] } }), p.emoji, ' ', p.name, i === me ? ' (you)' : '', s && def.score ? h('span', { class: 'sc' }, def.score(s, i)) : null))));
+  shell.querySelector('.r-chat').replaceChildren(chatBar(row) || '');
+  const sv = seen.get(row.code); shell.classList.toggle('anim', !!(sv && row.version > sv.v)); seen.set(row.code, { v: row.version });
+  if (row.status === 'lobby') { fixed.replaceChildren(); fixed.dataset.k = ''; return renderLobby(row, def, el, me); }
+  // status line
+  let text, mine = false;
+  if (s.winners) text = s.winners.length === 0 ? "It's a draw! 🤝" : (s.winners.length === row.players.length && row.players.length > 1 ? "It's a tie! 🤝" : (s.winners.includes(me) ? (s.winners.length > 1 ? 'You tied for the win! 🎉' : 'You win! 🎉') : playerNames(row, s.winners).join(' & ') + ' wins!'));
+  else if (me >= 0 && needs(row, me)) { text = 'Your turn!'; mine = true; }
+  else { const w = row.players.map((p, i) => needs(row, i) ? p.emoji + ' ' + p.name : null).filter(Boolean); text = w.length ? 'Waiting for ' + w.join(' & ') + '…' : '…'; }
+  let custom = null;
+  let usedFixed = false;
+  const ctx = {
+    s: clone(s), me, n: row.players.length, players: row.players, row, el, el2,
+    my: me >= 0 && needs(row, me), ui: uiMap.get(row.code + ':' + row.state._g) || (() => { const u = {}; uiMap.set(row.code + ':' + row.state._g, u); return u; })(),
+    act, say: t => custom = t, nm: i => row.players[i] ? row.players[i].name : '?',
+    fixedOnce: (k, build) => { usedFixed = true; if (fixed.dataset.k !== k) { fixed.replaceChildren(); fixed.dataset.k = k; build(fixed); } return fixed; },
+    fixed,
+  };
+  try { def.render(ctx); } catch (e) { console.error(e); el.append(h('p', null, 'Oops: ' + e.message)); }
+  if (!usedFixed) { fixed.replaceChildren(); fixed.dataset.k = ''; }
+  status.append(h('div', { class: 'status' + (mine ? ' me' : '') }, custom && !s.winners ? custom : text));
+  if (s.msg) status.append(h('div', { class: 'msg' }, s.msg));
+  setTimeout(maybeBot, 0);
+  if (s.winners) {
+    foot.append(h('div', { class: 'result' }, h('div', { style: { fontSize: '48px' } }, s.winners.includes(me) ? '🏆' : (s.winners.length ? '👏' : '🤝')), h('h2', null, s.winners.includes(me) ? 'You Won!' : (s.winners.length ? 'Good Game!' : 'Draw')), h('div', { class: 'row c' },
+      me >= 0 ? h('button', { class: 'btn', onclick: () => mutate(row.code, r => { if (!r.state.winners) return false; r.state = def.init(r.players.length, r.state, r.players); r.state._g = (s._g || 0) + 1; r.status = 'playing'; }) }, '🔁 Play again') : null,
+      h('button', { class: 'btn sec', onclick: () => location.hash = '#/' }, 'Home'))));
+  }
+}
+function backBtn() { return h('button', { class: 'navbtn', onclick: () => location.hash = '#/' }, h('span', { class: 'chev' }, '‹'), 'Games'); }
+function share(row) {
+  const url = location.origin + location.pathname + '#/r/' + row.code;
+  const text = `Come play ${G[row.game].name} with me! Code: ${row.code}`;
+  if (navigator.share) navigator.share({ title: 'Family Game Night', text, url }).catch(() => { });
+  else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(() => toast('Invite link copied!'));
+  else toast(text);
+}
+function renderLobby(row, def, el, me) {
+  const box = h('div', { class: 'panel lobby' },
+    h('div', { class: 'muted' }, 'Game code'), h('div', { class: 'bigcode' }, row.code),
+    h('p', { class: 'muted' }, `Send this code to your ${def.max > 2 ? 'players' : 'opponent'}. They open the app, type the code and tap Join.`),
+    h('button', { class: 'btn sec', onclick: () => share(row) }, '📤 Send invite'));
+  el.append(box);
+  const st = h('div', { class: 'mt center' });
+  if (me < 0) {
+    if (row.players.length < def.max) st.append(h('button', { class: 'btn good', onclick: () => joinRoom(row.code) }, `Join as ${ME.emoji} ${ME.name}`));
+    else st.append(h('p', null, 'This game is full.'));
+  } else {
+    st.append(h('p', { class: 'muted' }, `${row.players.length} of ${def.max} players joined${row.players.length < def.min ? ' — waiting…' : ''}`));
+    if (me === 0 && def.bot && row.players.length < def.max) st.append(h('div', { class: 'panel mt', style: { textAlign: 'center' } }, h('div', { class: 'muted', style: { marginBottom: '10px' } }, 'No one free? Play the computer:'), h('div', { class: 'row c' }, Object.entries(BOT_LEVELS).map(([lv, b]) => h('button', { class: 'btn sec', onclick: () => mutate(row.code, r => { if (r.status !== 'lobby' || r.players.length >= def.max) return false; r.players.push({ id: 'bot-' + lv + '-' + rand(1e6), name: b.name, emoji: b.emoji, bot: lv }); if (r.players.length >= def.min) startGame(r); }) }, b.emoji, ' ', b.name, ' (', b.label, ')')))));
+    if (me === 0 && row.players.length >= def.min && row.players.length < def.max) st.append(h('button', { class: 'btn good', onclick: () => mutate(row.code, r => { if (r.status !== 'lobby' || r.players.length < def.min) return false; startGame(r); }) }, `Start with ${row.players.length} players`));
+  }
+  el.append(st);
+}
+
+async function loadScores() {
+  const app = $('#app');
+  try { const res = await DB.results(); if (route().name === 'scores') { app.innerHTML = ''; renderScores(app, res); } } catch (e) { toast('Could not load scores'); }
+}
+window.addEventListener('load', () => {
+  if ('serviceWorker' in navigator && !window.FG_MOCK && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  onRoute();
+  if (ME) { savePushSub(false).catch(() => { }); checkBadges(); }
+});
+
+// ================= Games part 1: board games =================
+const DIRS8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+const firstOf = (n, p) => p ? ((p.first || 0) + 1) % n : 0;
+function lineLen(b, R, C, r, c) {
+  const p = b[r * C + c]; let best = 0;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    let k = 1;
+    for (const sg of [1, -1]) { let rr = r + dr * sg, cc = c + dc * sg; while (rr >= 0 && rr < R && cc >= 0 && cc < C && b[rr * C + cc] === p) { k++; rr += dr * sg; cc += dc * sg; } }
+    best = Math.max(best, k);
+  }
+  return best;
+}
+
+// ---------- 1. Checkers ----------
+function ckMoves(b, i, capsOnly) {
+  const p = b[i]; if (!p) return [];
+  const r = i >> 3, c = i & 7;
+  const dirs = p.k ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : (p.p === 0 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+  const out = [];
+  for (const [dr, dc] of dirs) {
+    const r1 = r + dr, c1 = c + dc; if (r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7) continue;
+    const t = b[r1 * 8 + c1];
+    if (!t) { if (!capsOnly) out.push({ to: r1 * 8 + c1 }); }
+    else if (t.p !== p.p) { const r2 = r1 + dr, c2 = c1 + dc; if (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && !b[r2 * 8 + c2]) out.push({ to: r2 * 8 + c2, cap: r1 * 8 + c1 }); }
+  }
+  return out;
+}
+const ckAny = (b, p) => range(64).some(i => b[i] && b[i].p === p && ckMoves(b, i).length);
+reg({
+  id: 'checkers', name: 'Checkers', emoji: '🔴', min: 2, max: 2, blurb: 'Jump pieces, get kinged, clear the board.',
+  init: (n, p) => { const f = firstOf(2, p); const b = Array(64).fill(null); for (let i = 0; i < 64; i++) { const r = i >> 3, c = i & 7; if ((r + c) % 2) { if (r < 3) b[i] = { p: 1, k: false }; if (r > 4) b[i] = { p: 0, k: false }; } } return { b, turn: f, first: f, chain: null, last: null, winners: null }; },
+  score: (s, i) => s.b.filter(x => x && x.p === i).length + ' pcs',
+  render(c) {
+    const s = c.s, ui = c.ui, flip = c.me === 1;
+    if (s.chain != null && c.my) ui.sel = s.chain;
+    if (!c.my) ui.sel = null;
+    const tg = ui.sel != null && s.b[ui.sel] && s.b[ui.sel].p === c.me ? ckMoves(s.b, ui.sel, s.chain != null) : [];
+    const tap = i => {
+      if (!c.my) return;
+      const m = tg.find(m => m.to === i);
+      if (m) {
+        const from = ui.sel; ui.sel = null;
+        c.act(s => G.checkers.move(s, c.me, { from, to: m.to }, c.nm));
+        return;
+      }
+      if (s.chain != null) return;
+      if (s.b[i] && s.b[i].p === c.me) { ui.sel = i; render(); }
+    };
+    c.el.append(grid(8, 8, (vr, vc) => {
+      const r = flip ? 7 - vr : vr, col = flip ? 7 - vc : vc, i = r * 8 + col, p = s.b[i];
+      const dk = (r + col) % 2 === 1;
+      return h('button', { class: 'cell ' + (dk ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : ''), onclick: () => tap(i) }, p ? dot(SEAT[p.p], p.k ? '👑' : null) : null);
+    }, 'checker'));
+    if (c.my) c.el2.append(h('p', { class: 'muted center' }, s.chain != null ? 'Jump again with the same piece.' : 'Tap your piece, then tap where to move.'));
+  }
+});
+
+// ---------- 2. Chess ----------
+const CHG = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+function chInit() { const b = Array(64).fill(null), back = 'RNBQKBNR'; for (let c = 0; c < 8; c++) { b[c] = 'b' + back[c]; b[8 + c] = 'bP'; b[48 + c] = 'wP'; b[56 + c] = 'w' + back[c]; } return b; }
+const KN = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+const inb = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+function chAttacked(b, sq, by) {
+  const r = sq >> 3, c = sq & 7;
+  const pr = by === 'w' ? r + 1 : r - 1;
+  for (const dc of [-1, 1]) { const cc = c + dc; if (inb(pr, cc) && b[pr * 8 + cc] === by + 'P') return true; }
+  for (const [dr, dc] of KN) { const rr = r + dr, cc = c + dc; if (inb(rr, cc) && b[rr * 8 + cc] === by + 'N') return true; }
+  for (const [dr, dc] of DIRS8) { const rr = r + dr, cc = c + dc; if (inb(rr, cc) && b[rr * 8 + cc] === by + 'K') return true; }
+  for (const [dr, dc] of DIRS8) {
+    const diag = dr && dc; let rr = r + dr, cc = c + dc;
+    while (inb(rr, cc)) { const p = b[rr * 8 + cc]; if (p) { if (p[0] === by && (p[1] === 'Q' || (diag ? p[1] === 'B' : p[1] === 'R'))) return true; break; } rr += dr; cc += dc; }
+  }
+  return false;
+}
+function chPseudo(s, sq) {
+  const b = s.b, p = b[sq]; if (!p) return [];
+  const col = p[0], t = p[1], r = sq >> 3, c = sq & 7, opp = col === 'w' ? 'b' : 'w', out = [];
+  const add = (rr, cc, ex) => out.push(Object.assign({ from: sq, to: rr * 8 + cc }, ex || {}));
+  if (t === 'P') {
+    const d = col === 'w' ? -1 : 1, start = col === 'w' ? 6 : 1;
+    if (inb(r + d, c) && !b[(r + d) * 8 + c]) { add(r + d, c); if (r === start && !b[(r + 2 * d) * 8 + c]) add(r + 2 * d, c, { dbl: true }); }
+    for (const dc of [-1, 1]) { const rr = r + d, cc = c + dc; if (!inb(rr, cc)) continue; const tp = b[rr * 8 + cc]; if (tp && tp[0] === opp) add(rr, cc); else if (s.ep === rr * 8 + cc) add(rr, cc, { ep: true }); }
+  } else if (t === 'N' || t === 'K') {
+    for (const [dr, dc] of (t === 'N' ? KN : DIRS8)) { const rr = r + dr, cc = c + dc; if (inb(rr, cc) && (!b[rr * 8 + cc] || b[rr * 8 + cc][0] === opp)) add(rr, cc); }
+    if (t === 'K' && sq === (col === 'w' ? 60 : 4) && !chAttacked(b, sq, opp)) {
+      if (s.castle[col + 'K'] && !b[sq + 1] && !b[sq + 2] && b[sq + 3] === col + 'R' && !chAttacked(b, sq + 1, opp) && !chAttacked(b, sq + 2, opp)) add(r, c + 2, { castle: 'K' });
+      if (s.castle[col + 'Q'] && !b[sq - 1] && !b[sq - 2] && !b[sq - 3] && b[sq - 4] === col + 'R' && !chAttacked(b, sq - 1, opp) && !chAttacked(b, sq - 2, opp)) add(r, c - 2, { castle: 'Q' });
+    }
+  } else {
+    const ds = t === 'R' ? [[0, 1], [0, -1], [1, 0], [-1, 0]] : t === 'B' ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] : DIRS8;
+    for (const [dr, dc] of ds) { let rr = r + dr, cc = c + dc; while (inb(rr, cc)) { const tp = b[rr * 8 + cc]; if (!tp) add(rr, cc); else { if (tp[0] === opp) add(rr, cc); break; } rr += dr; cc += dc; } }
+  }
+  return out;
+}
+function chApply(s, m) {
+  const b = s.b, p = b[m.from], col = p[0];
+  if (b[m.to] || m.ep) { s.cap = s.cap || { w: [], b: [] }; s.cap[col].push(m.ep ? (col === 'w' ? 'bP' : 'wP') : b[m.to]); }
+  b[m.to] = p; b[m.from] = null;
+  if (m.ep) b[m.to + (col === 'w' ? 8 : -8)] = null;
+  if (m.castle === 'K') { b[m.to - 1] = b[m.to + 1]; b[m.to + 1] = null; }
+  if (m.castle === 'Q') { b[m.to + 1] = b[m.to - 2]; b[m.to - 2] = null; }
+  if (p[1] === 'P' && (m.to < 8 || m.to >= 56)) b[m.to] = col + 'Q';
+  s.ep = m.dbl ? (m.from + m.to) / 2 : null;
+  if (p[1] === 'K') { s.castle[col + 'K'] = false; s.castle[col + 'Q'] = false; }
+  for (const [sq, key] of [[63, 'wK'], [56, 'wQ'], [7, 'bK'], [0, 'bQ']]) if (m.from === sq || m.to === sq) s.castle[key] = false;
+}
+function chLegal(s, col) {
+  const out = [], opp = col === 'w' ? 'b' : 'w';
+  for (let sq = 0; sq < 64; sq++) {
+    if (!s.b[sq] || s.b[sq][0] !== col) continue;
+    for (const m of chPseudo(s, sq)) { const t = { b: s.b.slice(), castle: { ...s.castle }, ep: s.ep }; chApply(t, m); if (!chAttacked(t.b, t.b.indexOf(col + 'K'), opp)) out.push(m); }
+  }
+  return out;
+}
+reg({
+  id: 'chess', name: 'Chess', emoji: '♟️', min: 2, max: 2, blurb: 'The classic. Pawns auto-promote to queens.',
+  init: (n, p) => { const f = firstOf(2, p); return { b: chInit(), castle: { wK: true, wQ: true, bK: true, bQ: true }, ep: null, white: f, turn: f, first: f, check: false, last: null, cap: { w: [], b: [] }, winners: null }; },
+  render(c) {
+    const s = c.s, ui = c.ui;
+    const colOf = i => (i === s.white ? 'w' : 'b');
+    const myCol = c.me >= 0 ? colOf(c.me) : 'w', flip = myCol === 'b';
+    const legal = c.my ? chLegal(s, myCol) : [];
+    if (!c.my) ui.sel = null;
+    const tg = ui.sel != null ? legal.filter(m => m.from === ui.sel) : [];
+    const kingSq = s.check ? s.b.indexOf(colOf(s.turn) + 'K') : -1;
+    const tap = i => {
+      if (!c.my) return;
+      const m = tg.find(m => m.to === i);
+      if (m) {
+        ui.sel = null;
+        c.act(s => {
+          if (s.winners || s.turn !== c.me) return false;
+          const L = chLegal(s, myCol), mv = L.find(x => x.from === m.from && x.to === m.to); if (!mv) return false;
+          chApply(s, mv); s.last = [mv.from, mv.to];
+          const o = 1 - c.me, oc = colOf(o);
+          const inCheck = chAttacked(s.b, s.b.indexOf(oc + 'K'), myCol);
+          if (!chLegal(s, oc).length) { s.winners = inCheck ? [c.me] : []; s.msg = inCheck ? 'Checkmate!' : 'Stalemate — no legal moves.'; }
+          else { s.turn = o; s.check = inCheck; s.msg = inCheck ? 'Check!' : null; }
+        });
+        return;
+      }
+      if (s.b[i] && s.b[i][0] === myCol) { ui.sel = i; render(); }
+    };
+    const capRow = col => h('div', { class: 'center', style: { minHeight: '22px', fontSize: '18px' } }, (s.cap[col] || []).map(p => h('span', { class: p[0] === 'w' ? 'pw' : 'pb' }, CHG[p[1]] + '︎')));
+    c.el.append(capRow(flip ? 'w' : 'b'));
+    c.el.append(grid(8, 8, (vr, vc) => {
+      const r = flip ? 7 - vr : vr, col = flip ? 7 - vc : vc, i = r * 8 + col, p = s.b[i];
+      return h('button', { class: 'cell ' + ((r + col) % 2 ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : '') + (i === kingSq ? ' chk' : ''), onclick: () => tap(i) },
+        p ? h('span', { class: 'piece-t ' + (p[0] === 'w' ? 'pw' : 'pb') }, CHG[p[1]] + '︎') : null);
+    }, 'checker chess'));
+    c.el.append(capRow(flip ? 'b' : 'w'));
+    if (c.me >= 0) c.el2.append(h('p', { class: 'muted center' }, `You are ${myCol === 'w' ? 'White ♔' : 'Black ♚'}. Tap a piece, then a dot.`));
+  }
+});
+
+// ---------- 3. Battleship ----------
+const BS_SHIPS = [5, 4, 3, 3, 2];
+function bsPlace() {
+  const occ = Array(100).fill(false), ships = [];
+  for (const len of BS_SHIPS) for (; ;) {
+    const hz = rand(2), r = rand(hz ? 10 : 11 - len), c = rand(hz ? 11 - len : 10);
+    const cells = range(len).map(k => hz ? r * 10 + c + k : (r + k) * 10 + c);
+    if (cells.every(i => !occ[i])) { cells.forEach(i => occ[i] = true); ships.push(cells); break; }
+  }
+  return ships;
+}
+reg({
+  id: 'battleship', name: 'Battleship', emoji: '🚢', min: 2, max: 2, blurb: 'Hide your fleet, hunt theirs.',
+  init: (n, p) => { const f = firstOf(2, p); return { phase: 'setup', ships: [bsPlace(), bsPlace()], ready: [false, false], shots: [Array(100).fill(0), Array(100).fill(0)], turn: f, first: f, winners: null }; },
+  needs: (s, i) => s.phase === 'setup' ? !s.ready[i] : s.turn === i,
+  score: (s, i) => s.ships[i].filter(sh => !sh.every(k => s.shots[i][k] === 2)).length + ' 🚢',
+  render(c) {
+    const s = c.s, me = c.me, o = me >= 0 ? 1 - me : 1, view = me >= 0 ? me : 0;
+    const sunk = (pl, k) => s.ships[pl].some(sh => sh.includes(k) && sh.every(x => s.shots[pl][x] === 2));
+    const fleet = (pl, small) => grid(10, 10, (r, col) => {
+      const k = r * 10 + col, ship = s.ships[pl].some(sh => sh.includes(k)), sh = s.shots[pl][k];
+      return h('div', { class: 'cell' + (ship ? ' ship' : '') + (sh === 2 ? (sunk(pl, k) ? ' sunk' : ' hit') : sh === 1 ? ' miss' : '') }, sh === 2 ? '💥' : null);
+    }, 'sea' + (small ? ' small' : ''));
+    if (s.phase === 'setup') {
+      if (me < 0) { c.el.append(h('p', { class: 'center' }, 'Players are placing their ships…')); return; }
+      c.el.append(h('h3', { class: 'center' }, 'Your fleet'), fleet(me));
+      if (!s.ready[me]) {
+        c.say('Place your ships, then tap Ready');
+        c.el2.append(h('div', { class: 'row c mt' },
+          h('button', { class: 'btn sec', onclick: () => c.act(s => { if (s.ready[me]) return false; s.ships[me] = bsPlace(); }) }, '🔀 Shuffle ships'),
+          h('button', { class: 'btn good', onclick: () => c.act(s => { if (s.ready[me]) return false; s.ready[me] = true; if (s.ready.every(Boolean)) { s.phase = 'play'; s.msg = 'Battle stations! 🚢'; } }) }, '✅ Ready')));
+      } else c.el2.append(h('p', { class: 'center muted' }, 'Ready! Waiting for the other captain…'));
+      return;
+    }
+    c.el.append(h('h3', { class: 'center' }, me >= 0 ? '🎯 Enemy waters — tap to fire' : 'Player 2 waters'));
+    c.el.append(grid(10, 10, (r, col) => {
+      const k = r * 10 + col, sh = s.shots[o][k], showShip = s.winners && s.ships[o].some(x => x.includes(k));
+      return h('button', {
+        class: 'cell' + (sh === 2 ? (sunk(o, k) ? ' sunk' : ' hit') : sh === 1 ? ' miss' : (showShip ? ' ship' : '')),
+        onclick: () => c.my && !sh && c.act(s => {
+          if (s.winners || s.turn !== me || s.shots[o][k]) return false;
+          const hit = s.ships[o].some(x => x.includes(k));
+          s.shots[o][k] = hit ? 2 : 1;
+          const ship = s.ships[o].find(x => x.includes(k));
+          s.msg = hit ? (ship.every(x => s.shots[o][x] === 2) ? `💥 ${c.nm(me)} sank a ship (${ship.length})!` : `💥 ${c.nm(me)} hit!`) : `🌊 ${c.nm(me)} missed.`;
+          if (s.ships[o].every(x => x.every(y => s.shots[o][y] === 2))) s.winners = [me]; else s.turn = o;
+        })
+      }, sh === 2 ? '💥' : null);
+    }, 'sea'));
+    c.el2.append(h('h3', { class: 'center mt' }, me >= 0 ? 'Your fleet' : 'Player 1 fleet'), fleet(view, true));
+  }
+});
+
+// ---------- 4. Connect Four ----------
+reg({
+  id: 'c4', name: 'Connect Four', emoji: '🟡', min: 2, max: 2, blurb: 'Drop discs — get four in a row.',
+  init: (n, p) => { const f = firstOf(2, p); return { b: Array(42).fill(null), turn: f, first: f, last: null, winners: null }; },
+  render(c) {
+    const s = c.s;
+    const drop = col => c.act(s => G.c4.move(s, c.me, col, c.nm));
+    c.el.append(grid(6, 7, (r, col) => { const v = s.b[r * 7 + col]; return h('button', { class: 'cell' + (s.last === r * 7 + col ? ' last' : ''), onclick: () => c.my && drop(col) }, v == null ? h('div', { class: 'hole' }) : dot(v === 0 ? '#ff3b30' : '#ffcc00')); }, 'blue'));
+    if (c.my) c.el2.append(h('p', { class: 'muted center' }, 'Tap a column to drop your disc.'));
+  }
+});
+
+// ---------- 5. Tic-Tac-Toe ----------
+const TTT_L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+reg({
+  id: 'ttt', name: 'Tic-Tac-Toe', emoji: '❌', min: 2, max: 2, blurb: 'Three in a row wins. Quick and easy.',
+  init: (n, p) => { const f = firstOf(2, p); return { b: Array(9).fill(null), turn: f, first: f, winners: null }; },
+  render(c) {
+    const s = c.s;
+    c.el.append(grid(3, 3, (r, col) => {
+      const i = r * 3 + col, v = s.b[i];
+      return h('button', { class: 'cell big', onclick: () => c.my && v == null && c.act(s => G.ttt.move(s, c.me, i, c.nm)) },
+        v == null ? '' : h('span', { style: { color: SEAT[v] } }, v === s.first ? '✕' : '◯'));
+    }, 'ttt'));
+  }
+});
+
+// ---------- 6. Dots & Boxes ----------
+reg({
+  id: 'dots', name: 'Dots & Boxes', emoji: '🔲', min: 2, max: 3, blurb: 'Close a box to score and go again.',
+  init: (n, p) => { const N = n === 3 ? 5 : 4, f = firstOf(n, p); return { N, hz: Array((N + 1) * N).fill(null), vt: Array(N * (N + 1)).fill(null), box: Array(N * N).fill(null), score: Array(n).fill(0), turn: f, first: f, winners: null }; },
+  score: (s, i) => s.score[i],
+  render(c) {
+    const s = c.s, N = s.N;
+    const move = (kind, idx) => c.act(s => G.dots.move(s, c.me, { kind, idx }, c.nm));
+    const D = '18px';
+    const wrap = h('div', { class: 'dots', style: { gridTemplateColumns: `repeat(${N},${D} 1fr) ${D}`, gridTemplateRows: `repeat(${N},${D} 1fr) ${D}` } });
+    for (let R = 0; R <= 2 * N; R++) for (let C = 0; C <= 2 * N; C++) {
+      if (R % 2 === 0 && C % 2 === 0) wrap.append(h('div', { class: 'dd', style: { margin: '3px' } }));
+      else if (R % 2 === 0) { const idx = (R / 2) * N + (C - 1) / 2, v = s.hz[idx]; wrap.append(h('button', { class: 'ln hz', style: v != null ? { '--lc': SEAT[v] } : null, onclick: () => c.my && v == null && move('hz', idx) })); }
+      else if (C % 2 === 0) { const idx = ((R - 1) / 2) * (N + 1) + C / 2, v = s.vt[idx]; wrap.append(h('button', { class: 'ln vt', style: v != null ? { '--lc': SEAT[v] } : null, onclick: () => c.my && v == null && move('vt', idx) })); }
+      else { const v = s.box[((R - 1) / 2) * N + (C - 1) / 2]; wrap.append(h('div', { class: 'bx', style: v != null ? { background: SEAT[v] + '55' } : null }, v != null ? c.players[v].emoji : '')); }
+    }
+    c.el.append(wrap);
+    if (c.my) c.el2.append(h('p', { class: 'muted center' }, 'Tap between two dots to draw a line.'));
+  }
+});
+
+// ---------- 7. Reversi ----------
+function rvFlips(b, i, p) {
+  if (b[i] != null) return [];
+  const r = i >> 3, c = i & 7, out = [];
+  for (const [dr, dc] of DIRS8) { let rr = r + dr, cc = c + dc; const run = []; while (inb(rr, cc) && b[rr * 8 + cc] === 1 - p) { run.push(rr * 8 + cc); rr += dr; cc += dc; } if (run.length && inb(rr, cc) && b[rr * 8 + cc] === p) out.push(...run); }
+  return out;
+}
+const rvMoves = (b, p) => range(64).filter(i => rvFlips(b, i, p).length);
+reg({
+  id: 'reversi', name: 'Reversi', emoji: '⚫', min: 2, max: 2, blurb: 'Trap discs to flip them your color.',
+  init: (n, p) => { const f = firstOf(2, p); const b = Array(64).fill(null); b[27] = 1 - f; b[36] = 1 - f; b[28] = f; b[35] = f; return { b, turn: f, first: f, winners: null }; },
+  score: (s, i) => s.b.filter(x => x === i).length,
+  render(c) {
+    const s = c.s, mv = c.my ? rvMoves(s.b, c.me) : [];
+    const tap = i => c.my && mv.includes(i) && c.act(s => G.reversi.move(s, c.me, i, c.nm));
+    c.el.append(grid(8, 8, (r, col) => { const i = r * 8 + col, v = s.b[i]; return h('button', { class: 'cell' + (s.last === i ? ' last' : ''), style: { background: '#1f7a4a', borderRadius: '3px' }, onclick: () => tap(i) }, v != null ? dot(SEAT[v]) : (mv.includes(i) ? h('div', { class: 'hint' }) : null)); }, ''));
+  }
+});
+
+// ---------- 8. Mancala ----------
+reg({
+  id: 'mancala', name: 'Mancala', emoji: '🥜', min: 2, max: 2, blurb: 'Sow stones around the board; most in your store wins.',
+  init: (n, p) => { const f = firstOf(2, p); const pits = Array(14).fill(4); pits[6] = 0; pits[13] = 0; return { p: pits, turn: f, first: f, winners: null }; },
+  score: (s, i) => s.p[i === 0 ? 6 : 13],
+  render(c) {
+    const s = c.s, me = c.me >= 0 ? c.me : 0;
+    const mine = k => (c.me === 0 ? k >= 0 && k <= 5 : k >= 7 && k <= 12);
+    const sow = i => c.act(s => G.mancala.move(s, c.me, i, c.nm));
+    const bottom = me === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
+    const top = me === 0 ? [12, 11, 10, 9, 8, 7] : [5, 4, 3, 2, 1, 0];
+    const myStore = me === 0 ? 6 : 13, thStore = me === 0 ? 13 : 6;
+    const pit = (k, cls, style) => h('button', { class: 'pit ' + (cls || '') + (c.my && mine(k) && s.p[k] ? ' go' : ''), style, onclick: () => c.my && mine(k) && s.p[k] && sow(k) }, s.p[k], h('div', { class: 'seeds' }, '●'.repeat(Math.min(s.p[k], 15))));
+    const b = h('div', { class: 'mancala' });
+    b.append(pit(thStore, 'store', { gridColumn: '1', gridRow: '1 / span 2' }));
+    top.forEach((k, j) => b.append(pit(k, '', { gridColumn: String(j + 2), gridRow: '1' })));
+    bottom.forEach((k, j) => b.append(pit(k, '', { gridColumn: String(j + 2), gridRow: '2' })));
+    b.append(pit(myStore, 'store', { gridColumn: '8', gridRow: '1 / span 2' }));
+    c.el.append(b);
+    c.el2.append(h('p', { class: 'muted center' }, 'Your pits are the bottom row; your store is on the right. Tap a pit to sow its stones counter-clockwise. Land your last stone in your store to go again; land in an empty pit of yours to capture across.'));
+  }
+});
+
+// ---------- 9. Gomoku ----------
+reg({
+  id: 'gomoku', name: 'Gomoku', emoji: '⚪', min: 2, max: 2, blurb: 'Like tic-tac-toe on a big board — get five in a row.',
+  init: (n, p) => { const f = firstOf(2, p); return { b: Array(169).fill(null), turn: f, first: f, last: null, winners: null }; },
+  render(c) {
+    const s = c.s;
+    c.el.append(grid(13, 13, (r, col) => {
+      const i = r * 13 + col, v = s.b[i];
+      return h('button', { class: 'cell' + (s.last === i ? ' last' : ''), onclick: () => c.my && v == null && c.act(s => G.gomoku.move(s, c.me, i, c.nm)) }, v != null ? dot(SEAT[v]) : null);
+    }, 'gomoku'));
+  }
+});
+
+// ================= Games part 2: word, party & dice games =================
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const QWERTY = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+const DICE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+const guessers = (s, n) => range(n).filter(i => i !== s.setter);
+
+// Shared "type a secret word" screen for Hangman & Word Guess
+function pickWordUI(c, key, opts) {
+  const s = c.s;
+  if (c.me !== s.setter) { c.say(`${c.nm(s.setter)} is picking a secret word…`); c.el.append(h('div', { class: 'center', style: { fontSize: '60px' } }, '🤫')); return; }
+  c.say('Pick a secret word!');
+  c.fixedOnce(key, f => {
+    const inp = h('input', { class: 'tin', placeholder: opts.ph, maxlength: opts.max, autocapitalize: 'characters', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', type: 'text' });
+    const hint = opts.hint ? h('input', { class: 'tin', placeholder: 'Hint (optional) e.g. an animal', maxlength: 30 }) : null;
+    const go = () => {
+      const w = inp.value.toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim();
+      if (!opts.ok(w)) return toast(opts.err);
+      c.act(s => { if (s.phase !== 'pick' || s.setter !== c.me) return false; s.word = w; s.hint = hint ? hint.value.trim().slice(0, 30) : ''; s.phase = 'guess'; });
+    };
+    f.append(h('div', { class: 'panel' }, h('p', { class: 'muted', style: { marginTop: 0 } }, opts.help), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, inp, hint, h('button', { class: 'btn', onclick: go }, 'Lock it in 🔒'))));
+  });
+}
+
+// ---------- 10. Hangman (Balloon Pop) ----------
+reg({
+  id: 'hangman', name: 'Hangman', emoji: '🎈', min: 2, max: 3, blurb: 'Guess the secret word before all the balloons pop.',
+  init: (n, p) => { const setter = p ? (p.setter + 1) % n : 0; return { phase: 'pick', setter, word: '', hint: '', guessed: [], wrong: 0, max: 6, turn: setter, winners: null }; },
+  needs: (s, i) => s.phase === 'pick' ? i === s.setter : i !== s.setter,
+  render(c) {
+    const s = c.s;
+    if (s.phase === 'pick') return pickWordUI(c, 'hm-pick', { ph: 'Secret word or phrase', max: 20, hint: true, ok: w => /[A-Z]/.test(w) && w.replace(/ /g, '').length >= 3, err: 'Use at least 3 letters', help: 'Type a word (or short phrase). The others will guess letters — 6 wrong guesses and the balloons are gone!' });
+    const isSetter = c.me === s.setter;
+    if (isSetter && !s.winners) c.say('Watch them guess your word! 👀');
+    c.el.append(h('div', { class: 'balloons' }, '🎈'.repeat(s.max - s.wrong) + '💨'.repeat(s.wrong)));
+    if (s.hint) c.el.append(h('p', { class: 'center muted' }, 'Hint: ', h('b', null, s.hint)));
+    c.el.append(h('div', { class: 'word' }, s.word.split('').map(ch => ch === ' ' ? h('span', { class: 'sp' }) : h('span', { style: !s.guessed.includes(ch) && (isSetter || s.winners) ? { color: 'var(--dim)' } : null }, s.guessed.includes(ch) || isSetter || s.winners ? ch : ''))));
+    const guess = L => c.act(s => {
+      if (s.winners || s.phase !== 'guess' || c.me === s.setter || s.guessed.includes(L)) return false;
+      s.guessed.push(L);
+      if (!s.word.includes(L)) { s.wrong++; s.msg = `${c.nm(c.me)} guessed ${L} — pop! 💨`; } else s.msg = `${c.nm(c.me)} found ${L}!`;
+      if (s.word.replace(/ /g, '').split('').every(ch => s.guessed.includes(ch))) { s.winners = guessers(s, c.n); s.msg = 'Solved it! 🎉'; }
+      else if (s.wrong >= s.max) { s.winners = [s.setter]; s.msg = `All popped! The word was ${s.word}.`; }
+    });
+    c.el2.append(h('div', { class: 'kbd' }, ALPHA.map(L => { const used = s.guessed.includes(L); return h('button', { class: used ? (s.word.includes(L) ? 'g' : 'x') : '', disabled: used || !c.my, onclick: () => guess(L) }, L); })));
+  }
+});
+
+// ---------- 11. Memory Match ----------
+const MEM_EMO = ['🐶', '🐱', '🦁', '🐸', '🐵', '🦄', '🐙', '🐢', '🦋', '🐞', '🐳', '🦊'];
+reg({
+  id: 'memory', name: 'Memory Match', emoji: '🃏', min: 2, max: 3, blurb: 'Flip two cards — find matching pairs.',
+  init: (n, p) => { const pairs = n === 3 ? 10 : 8, f = firstOf(n, p); const em = shuffle(MEM_EMO.slice()).slice(0, pairs); const cards = shuffle([...em, ...em]); return { cards, owner: Array(cards.length).fill(null), open: [], pending: [], score: Array(n).fill(0), turn: f, first: f, winners: null }; },
+  score: (s, i) => s.score[i],
+  render(c) {
+    const s = c.s, cols = 4, rows = s.cards.length / 4;
+    const flip = i => c.act(s => {
+      if (s.winners || s.turn !== c.me || s.owner[i] != null || s.open.includes(i)) return false;
+      s.pending = []; s.open.push(i); s.msg = null;
+      if (s.open.length === 2) {
+        const [a, b] = s.open;
+        if (s.cards[a] === s.cards[b]) { s.owner[a] = s.owner[b] = c.me; s.score[c.me]++; s.open = []; s.msg = `${c.nm(c.me)} found a pair — go again!`; if (s.owner.every(x => x != null)) s.winners = topScorers(s.score); }
+        else { s.pending = s.open; s.open = []; s.turn = (c.me + 1) % s.score.length; s.msg = 'No match!'; }
+      }
+    });
+    c.el.append(grid(rows, cols, (r, col) => {
+      const i = r * cols + col, up = s.owner[i] != null || s.open.includes(i) || s.pending.includes(i);
+      return h('button', { class: 'cell' + (up ? '' : ' back') + (s.pending.includes(i) ? ' pend' : ''), style: s.owner[i] != null ? { background: SEAT[s.owner[i]] + '66' } : null, onclick: () => c.my && !up && flip(i) }, up ? s.cards[i] : null);
+    }, 'memo'));
+  }
+});
+
+// ---------- 12. Rock Paper Scissors ----------
+const RPS = ['✊', '✋', '✌️'], RPSN = ['Rock', 'Paper', 'Scissors'];
+reg({
+  id: 'rps', name: 'Rock Paper Scissors', emoji: '✊', min: 2, max: 2, blurb: 'Pick secretly — first to 3 wins.',
+  init: () => ({ picks: [null, null], wins: [0, 0], last: null, round: 1, turn: null, winners: null }),
+  needs: (s, i) => s.picks[i] == null,
+  score: (s, i) => s.wins[i],
+  render(c) {
+    const s = c.s;
+    if (s.last) {
+      const [a, b] = s.last.picks;
+      c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, 'Last round'), h('div', { style: { fontSize: '50px' } }, h('span', { title: c.nm(0) }, RPS[a]), ' vs ', h('span', null, RPS[b])),
+        h('b', null, s.last.r < 0 ? 'Tie!' : `${c.nm(s.last.r)} wins the round (${RPSN[s.last.picks[s.last.r]]})`)));
+    }
+    if (s.winners) return;
+    c.el.append(h('h3', { class: 'center mt' }, `Round ${s.round} — first to 3`));
+    if (c.me < 0) return;
+    if (s.picks[c.me] != null) { c.el.append(h('p', { class: 'center' }, `You picked ${RPS[s.picks[c.me]]} — waiting for ${c.nm(1 - c.me)}…`)); return; }
+    c.el.append(h('div', { class: 'row c mt' }, RPS.map((e, x) => h('button', {
+      class: 'rps', onclick: () => c.act(s => {
+        if (s.winners || s.picks[c.me] != null) return false;
+        s.picks[c.me] = x;
+        if (s.picks.every(v => v != null)) {
+          const [a, b] = s.picks, r = a === b ? -1 : ((a - b + 3) % 3 === 1 ? 0 : 1);
+          if (r >= 0) s.wins[r]++;
+          s.last = { picks: [a, b], r }; s.picks = [null, null]; s.round++;
+          if (r >= 0 && s.wins[r] >= 3) s.winners = [r];
+        }
+      })
+    }, e))));
+  }
+});
+
+// ---------- 13. Word Guess ----------
+function wgScore(g, w) {
+  const res = Array(g.length).fill('x'), left = {};
+  for (let i = 0; i < g.length; i++) { if (g[i] === w[i]) res[i] = 'g'; else left[w[i]] = (left[w[i]] || 0) + 1; }
+  for (let i = 0; i < g.length; i++) { if (res[i] !== 'g' && left[g[i]]) { res[i] = 'y'; left[g[i]]--; } }
+  return res;
+}
+reg({
+  id: 'wordguess', name: 'Word Guess', emoji: '🟩', min: 2, max: 3, blurb: 'Wordle-style: crack the secret word in 6 tries.',
+  init: (n, p) => { const setter = p ? (p.setter + 1) % n : 0; return { phase: 'pick', setter, word: '', guesses: [], max: 6, turn: setter, winners: null }; },
+  needs: (s, i) => s.phase === 'pick' ? i === s.setter : i !== s.setter,
+  render(c) {
+    const s = c.s, ui = c.ui;
+    if (s.phase === 'pick') return pickWordUI(c, 'wg-pick', { ph: '3–7 letter word', max: 7, ok: w => /^[A-Z]{3,7}$/.test(w), err: 'One word, 3–7 letters', help: 'Pick a word with 3–7 letters. Guessers get 6 tries; green = right spot, yellow = in the word.' });
+    const L = s.word.length; ui.cur = ui.cur || '';
+    const isSetter = c.me === s.setter;
+    if (isSetter && !s.winners) c.say('Watch them crack your word: ' + s.word);
+    const rows = [];
+    for (let r = 0; r < s.max; r++) {
+      const g = s.guesses[r];
+      const word = g ? g.w : (r === s.guesses.length && c.my ? ui.cur : '');
+      const sc = g ? wgScore(g.w, s.word) : null;
+      for (let k = 0; k < L; k++) rows.push(h('div', { class: sc ? sc[k] : '' }, word[k] || ''));
+    }
+    c.el.append(h('div', { class: 'wg', style: { gridTemplateColumns: `repeat(${L},46px)` } }, rows));
+    if (s.guesses.length) c.el.append(h('p', { class: 'center muted', style: { fontSize: '12px' } }, s.guesses.map(g => c.nm(g.by)).join(' → ')));
+    if (s.winners) { c.el.append(h('p', { class: 'center' }, 'The word was ', h('b', null, s.word))); return; }
+    if (!c.my) return;
+    const best = {};
+    for (const g of s.guesses) wgScore(g.w, s.word).forEach((v, k) => { const ch = g.w[k], o = best[ch]; if (v === 'g' || (v === 'y' && o !== 'g') || (!o)) best[ch] = v; });
+    const key = ch => { if (ui.cur.length < L) { ui.cur += ch; render(); } };
+    const submit = () => {
+      if (ui.cur.length !== L) return toast(`Needs ${L} letters`);
+      const g = ui.cur; ui.cur = '';
+      c.act(s => {
+        if (s.winners || s.phase !== 'guess' || c.me === s.setter) return false;
+        s.guesses.push({ w: g, by: c.me });
+        if (g === s.word) { s.winners = guessers(s, c.n); s.msg = `${c.nm(c.me)} cracked it! 🎉`; }
+        else if (s.guesses.length >= s.max) { s.winners = [s.setter]; s.msg = 'Out of guesses!'; }
+      });
+    };
+    const kb = h('div', { class: 'kbd' });
+    QWERTY.forEach((row, ri) => {
+      if (ri === 2) kb.append(h('button', { class: 'wide', onclick: submit }, 'ENTER'));
+      row.split('').forEach(ch => kb.append(h('button', { class: best[ch] || '', onclick: () => key(ch) }, ch)));
+      if (ri === 2) kb.append(h('button', { class: 'wide', onclick: () => { ui.cur = ui.cur.slice(0, -1); render(); } }, '⌫'));
+      kb.append(h('div', { style: { flexBasis: '100%', height: 0 } }));
+    });
+    c.el2.append(kb);
+  }
+});
+
+// ---------- 14. Pig (dice) ----------
+reg({
+  id: 'pig', name: 'Pig', emoji: '🐷', min: 2, max: 3, blurb: 'Roll to build points — but a 1 wipes your turn! First to 50.',
+  init: (n, p) => { const f = firstOf(n, p); return { scores: Array(n).fill(0), tt: 0, roll: null, goal: 50, turn: f, first: f, winners: null }; },
+  score: (s, i) => s.scores[i],
+  render(c) {
+    const s = c.s, n = c.n;
+    c.el.append(h('div', { class: 'panel center' },
+      h('div', { class: 'dice' }, s.roll ? DICE[s.roll] : '🎲'),
+      h('div', { class: 'mt' }, 'This turn: ', h('b', { style: { fontSize: '22px' } }, s.tt), ' points'),
+      h('div', { class: 'muted' }, `First to ${s.goal} wins`)));
+    if (!c.my) return;
+    c.el2.append(h('div', { class: 'row c mt' },
+      h('button', {
+        class: 'btn', onclick: () => c.act(s => {
+          if (s.winners || s.turn !== c.me) return false;
+          const d = 1 + rand(6); s.roll = d;
+          if (d === 1) { s.tt = 0; s.msg = `${c.nm(c.me)} rolled a 1 — turn over! 🐷`; s.turn = (s.turn + 1) % n; }
+          else { s.tt += d; s.msg = null; if (s.scores[c.me] + s.tt >= s.goal) { s.scores[c.me] += s.tt; s.tt = 0; s.winners = [c.me]; } }
+        })
+      }, '🎲 Roll'),
+      h('button', { class: 'btn good', disabled: !s.tt, onclick: () => c.act(s => { if (s.winners || s.turn !== c.me || !s.tt) return false; s.scores[c.me] += s.tt; s.msg = `${c.nm(c.me)} banked ${s.tt}.`; s.tt = 0; s.roll = null; s.turn = (s.turn + 1) % n; }) }, '✋ Hold')));
+  }
+});
+
+// ---------- 15. Snakes & Ladders ----------
+const LAD = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
+const SNK = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 98: 78 };
+reg({
+  id: 'snakes', name: 'Snakes & Ladders', emoji: '🐍', min: 2, max: 3, blurb: 'Climb ladders, dodge snakes, reach 100.',
+  init: (n, p) => { const f = firstOf(n, p); return { pos: Array(n).fill(0), roll: null, turn: f, first: f, winners: null }; },
+  score: (s, i) => s.pos[i] || 'start',
+  render(c) {
+    const s = c.s;
+    c.el.append(grid(10, 10, (rr, cc) => {
+      const fb = 9 - rr, num = fb * 10 + (fb % 2 === 0 ? cc + 1 : 10 - cc);
+      const here = s.pos.map((p, i) => p === num ? i : -1).filter(i => i >= 0);
+      return h('div', { class: 'cell', style: { background: LAD[num] ? '#2f7d4f' : SNK[num] ? '#8c2f39' : ((rr + cc) % 2 ? '#3a4080' : '#454c94') } },
+        h('div', { class: 'n' }, num), h('div', { class: 'ic' }, LAD[num] ? '🪜' + LAD[num] : SNK[num] ? '🐍' + SNK[num] : (num === 100 ? '🏁' : '')),
+        h('div', { class: 'tk' }, here.map(i => c.players[i].emoji)));
+    }, 'snl'));
+    c.el2.append(h('div', { class: 'center mt' }, h('div', { class: 'dice' }, s.roll ? DICE[s.roll] : '🎲')));
+    if (c.my) c.el2.append(h('div', { class: 'row c' }, h('button', {
+      class: 'btn', onclick: () => c.act(s => {
+        if (s.winners || s.turn !== c.me) return false;
+        const d = 1 + rand(6); s.roll = d; let p = s.pos[c.me] + d, m = `${c.nm(c.me)} rolled ${d}`;
+        if (p > 100) { m += ' — need exactly ' + (100 - s.pos[c.me]) + ' to finish!'; p = s.pos[c.me]; }
+        else if (LAD[p]) { m += ` and climbed a ladder to ${LAD[p]}! 🪜`; p = LAD[p]; }
+        else if (SNK[p]) { m += ` and slid down a snake to ${SNK[p]}. 🐍`; p = SNK[p]; }
+        s.pos[c.me] = p;
+        if (p === 100) { s.winners = [c.me]; s.msg = m; return; }
+        if (d === 6) m += ' Rolled a 6 — roll again!'; else s.turn = (s.turn + 1) % c.n;
+        s.msg = m;
+      })
+    }, '🎲 Roll')));
+  }
+});
+
+// ---------- 16. Ludo Race ----------
+const RING = (() => { const a = []; for (let c = 0; c <= 10; c++) a.push([0, c]); for (let r = 1; r <= 10; r++) a.push([r, 10]); for (let c = 9; c >= 0; c--) a.push([10, c]); for (let r = 9; r >= 1; r--) a.push([r, 0]); return a; })();
+const LFIN = 44;
+const ldOff = n => n === 2 ? [0, 20] : [0, 13, 26];
+const ldAbs = (n, i, p) => (ldOff(n)[i] + p) % 40;
+const ldCan = (s, i, t, d) => { const p = s.tok[i][t]; if (p === LFIN) return false; if (p === -1) return d === 6; return true; };
+reg({
+  id: 'ludo', name: 'Ludo Race', emoji: '🎯', min: 2, max: 3, blurb: 'Roll a 6 to launch, race around, bump others home.',
+  init: (n, p) => { const f = firstOf(n, p); return { tok: range(n).map(() => [-1, -1, -1]), die: null, phase: 'roll', turn: f, first: f, winners: null }; },
+  score: (s, i) => s.tok[i].filter(x => x === LFIN).length + '/3 🏠',
+  render(c) {
+    const s = c.s, n = c.n;
+    const board = h('div', { class: 'ludo' });
+    const starts = ldOff(n);
+    RING.forEach(([r, col], k) => {
+      const toks = [];
+      for (let i = 0; i < n; i++) s.tok[i].forEach((p, t) => { if (p >= 0 && p < 40 && ldAbs(n, i, p) === k) toks.push(h('div', { class: 'tok', style: { background: SEAT[i] } }, t + 1)); });
+      const si = starts.indexOf(k);
+      board.append(h('div', { class: 'rc', style: { gridRow: String(r + 1), gridColumn: String(col + 1), background: si >= 0 ? SEAT[si] + '99' : null } }, toks));
+    });
+    board.append(h('div', { class: 'mid' }, range(n).map(i => h('div', { class: 'row', style: { gap: '6px' } },
+      h('span', { class: 'sw', style: { width: '12px', height: '12px', borderRadius: '50%', background: SEAT[i], display: 'inline-block' } }),
+      h('b', null, c.players[i].emoji, ' ', c.players[i].name),
+      h('span', { class: 'muted' }, 'Base: ', s.tok[i].filter(x => x === -1).length, ' · Lane: ', s.tok[i].filter(x => x >= 40 && x < LFIN).length, ' · Home: ', s.tok[i].filter(x => x === LFIN).length))),
+      h('div', { class: 'dice', style: { fontSize: '54px' } }, s.die ? DICE[s.die] : '🎲')));
+    c.el.append(board);
+    if (!c.my) return;
+    if (s.phase === 'roll') {
+      c.el2.append(h('div', { class: 'row c mt' }, h('button', {
+        class: 'btn', onclick: () => c.act(s => {
+          if (s.winners || s.turn !== c.me || s.phase !== 'roll') return false;
+          const d = 1 + rand(6); s.die = d;
+          const mv = [0, 1, 2].filter(t => ldCan(s, c.me, t, d));
+          if (!mv.length) { s.msg = `${c.nm(c.me)} rolled ${d} — no moves${d === 6 ? '' : ''}.`; if (d !== 6) s.turn = (s.turn + 1) % n; }
+          else { s.phase = 'move'; s.msg = null; }
+        })
+      }, '🎲 Roll')));
+      c.el2.append(h('p', { class: 'muted center' }, 'Roll a 6 to move a token out of base. Get all 3 tokens around the board and home!'));
+    } else {
+      c.say(`You rolled ${s.die} — pick a token`);
+      c.el2.append(h('div', { class: 'row c mt' }, [0, 1, 2].map(t => {
+        const p = s.tok[c.me][t], ok = ldCan(s, c.me, t, s.die);
+        const where = p === -1 ? 'in base' : p === LFIN ? 'home' : p >= 40 ? 'home lane' : 'step ' + (p + 1);
+        return h('button', {
+          class: 'btn ' + (ok ? '' : 'sec'), disabled: !ok, onclick: () => c.act(s => {
+            if (s.winners || s.turn !== c.me || s.phase !== 'move' || !ldCan(s, c.me, t, s.die)) return false;
+            let q = s.tok[c.me][t]; q = q === -1 ? 0 : Math.min(q + s.die, LFIN); s.tok[c.me][t] = q;
+            let m = '';
+            if (q < 40) { const a = ldAbs(n, c.me, q); for (let j = 0; j < n; j++) if (j !== c.me) s.tok[j].forEach((x, u) => { if (x >= 0 && x < 40 && ldAbs(n, j, x) === a) { s.tok[j][u] = -1; m = `${c.nm(c.me)} bumped ${c.nm(j)} back to base! 💥`; } }); }
+            if (q === LFIN) m = (m ? m + ' ' : '') + `Token ${t + 1} made it home! 🏠`;
+            if (s.tok[c.me].every(x => x === LFIN)) { s.winners = [c.me]; s.msg = m; return; }
+            s.phase = 'roll';
+            if (s.die === 6) m = (m ? m + ' ' : '') + 'Rolled a 6 — roll again!'; else s.turn = (s.turn + 1) % n;
+            s.msg = m || null;
+          })
+        }, h('span', { class: 'tok', style: { background: SEAT[c.me], width: '18px', height: '18px', fontSize: '11px' } }, t + 1), ' ', where);
+      })));
+    }
+  }
+});
+
+// ---------- 17. Crazy Eights ----------
+const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const cardEl = (cd, cls, on) => h(on ? 'button' : 'div', { class: 'card ' + (cls || '') + (cd && (cd.s === '♥' || cd.s === '♦') ? ' red' : ''), onclick: on }, cd ? [cd.r, h('br'), cd.s] : null);
+reg({
+  id: 'eights', name: 'Crazy Eights', emoji: '🂡', min: 2, max: 3, blurb: 'Match the suit or number. 8s are wild! Empty your hand to win.',
+  init: (n, p) => {
+    const f = firstOf(n, p); const deck = shuffle(SUITS.flatMap(s => RANKS.map(r => ({ r, s }))));
+    const hands = range(n).map(() => deck.splice(0, 7));
+    let top; do { top = deck.pop(); if (top.r === '8') { deck.unshift(top); top = null; } } while (!top);
+    return { hands, draw: deck, discard: [top], suit: top.s, drew: false, turn: f, first: f, winners: null };
+  },
+  score: (s, i) => s.hands[i].length + ' 🂠',
+  render(c) {
+    const s = c.s, ui = c.ui, top = s.discard[s.discard.length - 1];
+    const can = cd => cd.r === '8' || cd.r === top.r || cd.s === s.suit;
+    c.el.append(h('div', { class: 'row c', style: { gap: '18px' } },
+      h('div', { class: 'center' }, cardEl(null, 'big back'), h('div', { class: 'muted' }, s.draw.length, ' left')),
+      h('div', { class: 'center' }, cardEl(top, 'big'), h('div', { class: 'muted' }, 'Suit: ', h('b', { style: { color: s.suit === '♥' || s.suit === '♦' ? 'var(--red)' : 'var(--text)', fontSize: '20px' } }, s.suit)))));
+    if (c.me < 0) return;
+    const hand = s.hands[c.me];
+    const play = (idx, suit) => { ui.eight = null; c.act(s => {
+      if (s.winners || s.turn !== c.me) return false;
+      const t = s.discard[s.discard.length - 1], cd = s.hands[c.me][idx];
+      if (!cd || !(cd.r === '8' || cd.r === t.r || cd.s === s.suit)) return false;
+      s.hands[c.me].splice(idx, 1); s.discard.push(cd); s.suit = cd.r === '8' ? suit : cd.s; s.drew = false;
+      s.msg = cd.r === '8' ? `${c.nm(c.me)} played a crazy 8 — suit is now ${suit}!` : null;
+      if (!s.hands[c.me].length) s.winners = [c.me]; else s.turn = (s.turn + 1) % c.n;
+      if (s.hands[c.me].length === 1 && !s.winners) s.msg = (s.msg ? s.msg + ' ' : '') + `${c.nm(c.me)} has ONE card left!`;
+    }); };
+    if (ui.eight != null && c.my) {
+      c.el2.append(h('div', { class: 'panel center mt' }, h('b', null, 'Crazy 8! Pick the new suit:'), h('div', { class: 'row c mt' }, SUITS.map(su => h('button', { class: 'btn sec', style: { fontSize: '28px', color: su === '♥' || su === '♦' ? 'var(--red)' : 'var(--text)' }, onclick: () => play(ui.eight, su) }, su)))));
+    }
+    c.el2.append(h('div', { class: 'hand' }, hand.map((cd, i) => cardEl(cd, c.my ? (can(cd) ? 'ok' : 'no') : '', () => { if (!c.my || !can(cd)) return; if (cd.r === '8') { ui.eight = i; render(); } else play(i); }))));
+    if (c.my) {
+      c.el2.append(h('div', { class: 'row c mt' },
+        h('button', { class: 'btn sec', disabled: s.drew, onclick: () => c.act(s => { if (s.winners || s.turn !== c.me || s.drew) return false; if (!s.draw.length) { const t = s.discard.pop(); s.draw = shuffle(s.discard); s.discard = [t]; } if (s.draw.length) s.hands[c.me].push(s.draw.pop()); s.drew = true; }) }, '🂠 Draw a card'),
+        h('button', { class: 'btn sec', disabled: !s.drew, onclick: () => c.act(s => { if (s.winners || s.turn !== c.me || !s.drew) return false; s.drew = false; s.msg = `${c.nm(c.me)} passed.`; s.turn = (s.turn + 1) % c.n; }) }, 'Pass ➡️')));
+      c.el2.append(h('p', { class: 'muted center' }, s.drew ? 'Play a glowing card or pass.' : 'Play a glowing card, or draw one.'));
+    }
+  }
+});
+
+// ---------- 18. Draw & Guess ----------
+const DG_WORDS = 'cat,dog,fish,house,tree,sun,moon,star,car,boat,rocket,pizza,apple,banana,snake,bird,flower,cake,robot,dragon,castle,rainbow,ball,shoe,hat,glasses,balloon,train,bike,horse,frog,spider,ghost,crown,guitar,clock,phone,book,chair,bed,cloud,umbrella,turtle,penguin,elephant,giraffe,octopus,whale,dinosaur,ice cream,donut,cookie,burger,kite,tent,volcano,island,bridge,ladder,key,door,lamp,candle,snowman,pumpkin,mushroom,cactus,bee,butterfly,owl,lion,monkey,pirate,sword,bone,cheese,carrot,heart,tooth,soccer ball,basketball,airplane,bus,shark,unicorn,mermaid,alien,cupcake,popcorn,bat,hamburger,sandwich,crab,trophy,present,skateboard,helicopter,lighthouse,spaceship,igloo'.split(',');
+const DG_COLORS = ['#111111', '#e53935', '#1e88e5', '#43a047', '#fdd835', '#fb8c00', '#8e24aa', '#6d4c41', '#ffffff'];
+const norm = t => t.toLowerCase().replace(/[^a-z]/g, '');
+const pick3 = () => shuffle(DG_WORDS.slice()).slice(0, 3);
+function dgPaint(cv, strokes, cur) {
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320); x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const st of cur ? [...strokes, cur] : strokes) {
+    x.strokeStyle = st.c; x.lineWidth = st.w; x.beginPath();
+    const p = st.p; x.moveTo(p[0], p[1]); if (p.length === 2) x.lineTo(p[0] + 0.1, p[1]); for (let k = 2; k < p.length; k += 2) x.lineTo(p[k], p[k + 1]); x.stroke();
+  }
+}
+reg({
+  id: 'draw', name: 'Draw & Guess', emoji: '🎨', min: 2, max: 3, blurb: 'One draws, everyone else guesses. Super fun!',
+  init: (n, p) => ({ phase: 'choose', drawer: p ? (p.drawer + 1) % n : 0, round: 0, rounds: n * 2, opts: pick3(), word: null, strokes: [], guesses: [], score: Array(n).fill(0), turn: 0, winners: null }),
+  needs: (s, i) => s.phase === 'choose' ? i === s.drawer : s.phase === 'draw' ? i !== s.drawer : i === s.drawer,
+  score: (s, i) => s.score[i],
+  render(c) {
+    const s = c.s, ui = c.ui, isD = c.me === s.drawer;
+    c.el.append(h('p', { class: 'center muted', style: { margin: '0 0 8px' } }, `Round ${Math.min(s.round + 1, s.rounds)} of ${s.rounds} · ${c.players[s.drawer].emoji} ${c.nm(s.drawer)} is drawing`));
+    if (s.phase === 'choose') {
+      if (!isD) { c.el.append(h('div', { class: 'center', style: { fontSize: '60px' } }, '🤔')); return; }
+      c.say('Pick something to draw!');
+      c.el.append(h('div', { class: 'row c' }, s.opts.map(w => h('button', { class: 'btn', style: { fontSize: '20px' }, onclick: () => c.act(s => { if (s.phase !== 'choose' || s.drawer !== c.me) return false; s.word = w; s.phase = 'draw'; s.strokes = []; s.guesses = []; s.msg = null; }) }, w))));
+      return;
+    }
+    const showWord = isD || s.phase === 'reveal' || s.winners;
+    c.el.append(h('div', { class: 'center', style: { fontSize: '22px', fontWeight: 900, letterSpacing: showWord ? '.05em' : '.3em' } }, showWord ? s.word.toUpperCase() : s.word.replace(/[a-z]/gi, '_ ').trim() + `  (${s.word.replace(/ /g, '').length})`));
+    if (isD && s.phase === 'draw') c.say('Draw it! No letters allowed 😉');
+    // canvas lives in the persistent area so drawing is never interrupted
+    c.fixedOnce('dg' + s.round + s.phase + (isD ? 'd' : 'g'), f => {
+      const cv = h('canvas', { class: 'draw', width: 320, height: 320 });
+      ui.cv = cv; ui.color = ui.color || '#111111'; ui.w = ui.w || 5;
+      f.append(cv);
+      if (isD && s.phase === 'draw') {
+        const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 320), Math.round((e.clientY - r.top) / r.height * 320)]; };
+        cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); ui.cur = { c: ui.color, w: ui.w, p: pt(e) }; dgPaint(cv, ui.strokes || [], ui.cur); });
+        cv.addEventListener('pointermove', e => { if (!ui.cur) return; const [x, y] = pt(e), p = ui.cur.p; if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) < 3 || p.length > 600) return; p.push(x, y); dgPaint(cv, ui.strokes || [], ui.cur); });
+        const end = () => { if (!ui.cur) return; const st = ui.cur; ui.cur = null; ui.strokes = [...(ui.strokes || []), st]; c.act(s => { if (s.phase !== 'draw' || s.drawer !== c.me) return false; s.strokes.push(st); if (s.strokes.length > 300) s.strokes.shift(); }); };
+        cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+        const tools = h('div', { class: 'row c mt' });
+        const drawTools = () => { tools.replaceChildren(...DG_COLORS.map(col => h('button', { class: 'swatch' + (ui.color === col ? ' on' : ''), style: { background: col, borderColor: ui.color === col ? null : '#555' }, onclick: () => { ui.color = col; drawTools(); } })),
+          h('button', { class: 'btn sec sm', onclick: () => { ui.w = ui.w === 5 ? 14 : ui.w === 14 ? 2 : 5; drawTools(); } }, ui.w === 2 ? '✏️ thin' : ui.w === 5 ? '🖍️ mid' : '🖌️ thick'),
+          h('button', { class: 'btn sec sm', onclick: () => c.act(s => { if (s.drawer !== c.me || s.phase !== 'draw') return false; s.strokes.pop(); }) }, '↩️ Undo'),
+          h('button', { class: 'btn sec sm', onclick: () => c.act(s => { if (s.drawer !== c.me || s.phase !== 'draw') return false; s.strokes = []; }) }, '🗑️ Clear'),
+          h('button', { class: 'btn bad sm', onclick: () => c.act(s => { if (s.drawer !== c.me || s.phase !== 'draw') return false; s.phase = 'reveal'; s.msg = `Skipped — it was “${s.word}”.`; }) }, 'Skip')); };
+        drawTools(); f.append(tools);
+      } else if (s.phase === 'draw' && c.me >= 0) {
+        const inp = h('input', { class: 'tin', placeholder: 'Type your guess…', maxlength: 30, autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
+        const send = () => { const t = inp.value.trim(); if (!t) return; inp.value = ''; c.act(s => { if (s.phase !== 'draw' || c.me === s.drawer) return false; const ok = norm(t) === norm(s.word); s.guesses.push({ p: c.me, t: t.slice(0, 30), ok }); if (s.guesses.length > 40) s.guesses.shift(); if (ok) { s.score[c.me] += 2; s.score[s.drawer] += 1; s.phase = 'reveal'; s.msg = `${c.nm(c.me)} guessed it: “${s.word}”! +2 (and +1 for ${c.nm(s.drawer)})`; } }); };
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+        f.append(h('div', { class: 'row mt' }, inp, h('button', { class: 'btn', onclick: send }, 'Guess')));
+      }
+    });
+    if (!ui.cur) ui.strokes = s.strokes;
+    if (ui.cv) dgPaint(ui.cv, isD ? (ui.strokes || []) : s.strokes, ui.cur);
+    if (s.phase === 'reveal' && !s.winners && c.me >= 0) c.el2.append(h('div', { class: 'row c mt' }, h('button', { class: 'btn good', onclick: () => c.act(s => { if (s.phase !== 'reveal') return false; s.round++; if (s.round >= s.rounds) { s.winners = topScorers(s.score); return; } s.drawer = (s.drawer + 1) % c.n; s.phase = 'choose'; s.opts = pick3(); s.word = null; s.strokes = []; s.guesses = []; s.msg = null; }) }, s.round + 1 >= s.rounds ? '🏁 See who won' : '➡️ Next round')));
+    if (s.guesses.length) c.el2.append(h('div', { class: 'log' }, s.guesses.slice(-8).reverse().map(g => h('div', { style: g.ok ? { background: '#1f4a35' } : null }, c.players[g.p].emoji, ' ', h('b', null, c.nm(g.p)), ': ', g.ok ? '✅ got it!' : g.t))));
+  }
+});
+
+// ---------- 19. Mystery Face (Guess Who style) ----------
+const GW = [['Sam', '👨🏻‍🦰', '🧢'], ['Mia', '👩🏽‍🦱', ''], ['Leo', '👴🏾', '👓'], ['Zoe', '👧🏼', '🎀'], ['Max', '🧔🏻', ''], ['Ava', '👱🏻‍♀️', '👓'], ['Ben', '👨🏿‍🦲', '🎩'], ['Ruby', '👩🏻‍🦳', ''], ['Kai', '🧑🏽', '🧢'], ['Rosa', '👵🏻', '👓'],
+['Eli', '👦🏾', ''], ['Nora', '👩🏼‍🦰', '🎀'], ['Omar', '👨🏽', '🎩'], ['Lily', '👩🏿', ''], ['Finn', '🧑🏻‍🦱', '👓'], ['Jack', '👨🏼‍🦳', ''], ['Ella', '👩🏾‍🦱', '🧢'], ['Theo', '🧒🏻', ''], ['Gus', '👨🏻', '🎩'], ['June', '👧🏿', '🎀']];
+reg({
+  id: 'mystery', name: 'Mystery Face', emoji: '🕵️', min: 2, max: 2, blurb: 'Guess-Who style: ask yes/no questions to find their secret person.',
+  init: (n, p) => { const f = firstOf(2, p); const a = rand(GW.length); let b = rand(GW.length - 1); if (b >= a) b++; return { secret: [a, b], down: [[], []], q: null, log: [], turn: f, first: f, winners: null }; },
+  needs: (s, i) => s.q ? i !== s.turn : i === s.turn,
+  score: (s, i) => (GW.length - s.down[i].length) + ' left',
+  render(c) {
+    const s = c.s, ui = c.ui, me = c.me;
+    if (me >= 0) c.el.append(h('div', { class: 'panel row', style: { marginBottom: '10px' } }, h('span', { style: { fontSize: '40px' } }, GW[s.secret[me]][1]), h('div', null, h('div', { class: 'muted' }, 'You are secretly'), h('b', { style: { fontSize: '20px' } }, GW[s.secret[me]][0], ' ', GW[s.secret[me]][2]))));
+    if (s.winners) c.el.append(h('p', { class: 'center' }, `${c.nm(0)} was ${GW[s.secret[0]][0]} · ${c.nm(1)} was ${GW[s.secret[1]][0]}`));
+    // ask / answer
+    if (!s.winners && me >= 0) {
+      if (s.q && me !== s.turn) {
+        c.say('Answer the question!');
+        c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, c.nm(s.turn), ' asks:'), h('h3', { style: { margin: '6px 0 10px' } }, '“', s.q, '”'), h('div', { class: 'muted', style: { marginBottom: '8px' } }, 'Your person: ', GW[s.secret[me]][1], ' ', GW[s.secret[me]][0], ' ', GW[s.secret[me]][2]),
+          h('div', { class: 'row c' }, [true, false].map(y => h('button', { class: 'btn ' + (y ? 'good' : 'bad'), style: { minWidth: '100px' }, onclick: () => c.act(s => { if (!s.q || s.turn === me) return false; s.log.unshift({ p: s.turn, q: s.q, a: y }); s.log = s.log.slice(0, 30); s.q = null; s.turn = me; s.msg = null; }) }, y ? '👍 Yes' : '👎 No')))));
+      } else if (s.q) c.el.append(h('p', { class: 'center' }, 'You asked: “', s.q, '” — waiting for the answer…'));
+      else if (me === s.turn) {
+        c.say(ui.guessing ? 'Tap the face you think it is!' : 'Ask a yes/no question — or make a guess');
+        c.fixedOnce('ask' + s.log.length, f => {
+          const inp = h('input', { class: 'tin', placeholder: 'e.g. Are they wearing a hat?', maxlength: 80 });
+          const send = () => { const t = inp.value.trim(); if (!t) return; c.act(s => { if (s.q || s.turn !== me || s.winners) return false; s.q = t.slice(0, 80); }); };
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+          f.append(h('div', { class: 'row', style: { marginBottom: '10px' } }, inp, h('button', { class: 'btn', onclick: send }, 'Ask')));
+        });
+      }
+    }
+    const guessing = ui.guessing && c.my && !s.q && me === s.turn;
+    const myDown = me >= 0 ? s.down[me] : [];
+    c.el2.append(h('div', { class: 'faces' }, GW.map((g, i) => h('button', {
+      class: 'face' + (myDown.includes(i) ? ' down' : '') + (guessing && !myDown.includes(i) ? ' pickme' : ''), onclick: () => {
+        if (me < 0 || s.winners) return;
+        if (guessing) { if (!confirm(`Final guess: ${g[0]}?`)) return; ui.guessing = false; c.act(s => { if (s.turn !== me || s.q || s.winners) return false; const o = 1 - me; if (i === s.secret[o]) { s.winners = [me]; s.msg = `${c.nm(me)} guessed ${g[0]} — correct! 🎉`; } else { s.winners = [o]; s.msg = `${c.nm(me)} guessed ${g[0]}… wrong! It was ${GW[s.secret[o]][0]}.`; } }); return; }
+        c.act(s => { const d = s.down[me], k = d.indexOf(i); if (k >= 0) d.splice(k, 1); else d.push(i); });
+      }
+    }, h('span', { class: 'f' }, g[1]), g[2] ? h('span', { class: 'acc' }, g[2]) : null, g[0]))));
+    if (me >= 0 && !s.winners) {
+      c.el2.append(h('p', { class: 'muted center' }, 'Tap faces to flip them down as you rule them out.'));
+      if (me === s.turn && !s.q) c.el2.append(h('div', { class: 'row c' }, h('button', { class: 'btn ' + (ui.guessing ? 'sec' : 'good'), onclick: () => { ui.guessing = !ui.guessing; render(); } }, ui.guessing ? 'Cancel guess' : '🎯 Make a final guess')));
+    }
+    if (s.log.length) c.el2.append(h('div', { class: 'log' }, s.log.slice(0, 10).map(l => h('div', null, h('b', null, c.nm(l.p)), ': ', l.q, ' → ', l.a ? '👍 Yes' : '👎 No'))));
+  }
+});
+
+// ---------- 20. Code Breaker ----------
+const CB = ['🔴', '🟠', '🟡', '🟢', '🔵', '🟣'];
+function cbScore(g, code) { let b = 0, w = 0; const cg = {}, cc = {}; for (let i = 0; i < 4; i++) { if (g[i] === code[i]) b++; else { cg[g[i]] = (cg[g[i]] || 0) + 1; cc[code[i]] = (cc[code[i]] || 0) + 1; } } for (const k in cg) w += Math.min(cg[k], cc[k] || 0); return [b, w]; }
+reg({
+  id: 'codebreaker', name: 'Code Breaker', emoji: '🔐', min: 2, max: 2, blurb: 'Set a secret color code, then crack theirs first.',
+  init: (n, p) => { const f = firstOf(2, p); return { phase: 'set', code: [null, null], guesses: [[], []], turn: f, first: f, winners: null }; },
+  needs: (s, i) => s.phase === 'set' ? !s.code[i] : s.turn === i,
+  score: (s, i) => s.guesses[i].length + '/10',
+  render(c) {
+    const s = c.s, ui = c.ui, me = c.me;
+    ui.pick = ui.pick || [];
+    const picker = (label, onDone) => {
+      c.el2.append(h('div', { class: 'panel center mt' },
+        h('div', { class: 'muted' }, label),
+        h('div', { class: 'pegs', style: { fontSize: '36px', margin: '8px 0' } }, range(4).map(k => ui.pick[k] != null ? CB[ui.pick[k]] : '⚪')),
+        h('div', { class: 'row c' }, CB.map((e, k) => h('button', { style: { fontSize: '34px', background: 'transparent' }, onclick: () => { if (ui.pick.length < 4) { ui.pick.push(k); render(); } } }, e))),
+        h('div', { class: 'row c mt' }, h('button', { class: 'btn sec', onclick: () => { ui.pick.pop(); render(); } }, '⌫'), h('button', { class: 'btn', disabled: ui.pick.length !== 4, onclick: () => { const p = ui.pick; ui.pick = []; onDone(p); } }, 'OK'))));
+    };
+    if (s.phase === 'set') {
+      if (me < 0) return;
+      if (s.code[me]) { c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, 'Your secret code'), h('div', { class: 'pegs', style: { fontSize: '36px' } }, s.code[me].map(k => CB[k])), h('p', null, 'Waiting for the other player…'))); return; }
+      c.say('Make a secret code of 4 colors');
+      picker('Tap 4 colors (repeats OK)', p => c.act(s => { if (s.code[me]) return false; s.code[me] = p; if (s.code.every(Boolean)) { s.phase = 'play'; s.msg = 'Codes set — start cracking! 🔐'; } }));
+      return;
+    }
+    const board = pl => h('div', { class: 'panel', style: { marginBottom: '8px' } }, h('b', null, pl === me ? 'Your guesses' : `${c.nm(pl)}'s guesses`),
+      s.guesses[pl].length ? s.guesses[pl].map(g => h('div', { class: 'cbrow' }, h('span', { class: 'pegs' }, g.g.map(k => CB[k])), h('span', { class: 'fb' }, '⚫'.repeat(g.b) + '⚪'.repeat(g.w) || '—'))) : h('div', { class: 'muted' }, 'none yet'));
+    if (me >= 0) { c.el.append(board(me), board(1 - me)); c.el.append(h('p', { class: 'muted center', style: { fontSize: '13px' } }, '⚫ = right color, right spot · ⚪ = right color, wrong spot')); }
+    else c.el.append(board(0), board(1));
+    if (s.winners && me >= 0) c.el.append(h('p', { class: 'center' }, 'Their code was ', s.code[1 - me].map(k => CB[k]).join('')));
+    if (c.my) picker('Your guess', p => c.act(s => {
+      if (s.winners || s.turn !== me || s.phase !== 'play') return false;
+      const [b, w] = cbScore(p, s.code[1 - me]); s.guesses[me].push({ g: p, b, w });
+      if (b === 4) { s.winners = [me]; s.msg = `${c.nm(me)} cracked the code! 🔓`; }
+      else if (s.guesses[0].length >= 10 && s.guesses[1].length >= 10) { s.winners = []; s.msg = 'Nobody cracked it!'; }
+      else s.turn = 1 - me;
+    }));
+  }
+});
+
+// ===== shared move functions (generated from game code) =====
+G.checkers.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const from = MV.from, m = { to: MV.to };
+          if (s.winners || s.turn !== c.me) return false;
+          const pc = s.b[from]; if (!pc || pc.p !== c.me) return false;
+          if (s.chain != null && s.chain !== from) return false;
+          const mv = ckMoves(s.b, from, s.chain != null).find(x => x.to === m.to); if (!mv) return false;
+          s.b[mv.to] = pc; s.b[from] = null; if (mv.cap != null) s.b[mv.cap] = null;
+          const tr = mv.to >> 3; let crowned = false;
+          if (!pc.k && ((c.me === 0 && tr === 0) || (c.me === 1 && tr === 7))) { pc.k = true; crowned = true; }
+          s.last = [from, mv.to]; s.msg = null;
+          if (mv.cap != null && !crowned && ckMoves(s.b, mv.to, true).length) { s.chain = mv.to; s.msg = 'Keep jumping!'; return; }
+          s.chain = null; const o = 1 - c.me;
+          if (!ckAny(s.b, o)) s.winners = [c.me]; else s.turn = o;
+        };
+G.c4.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const col = MV;
+      if (s.winners || s.turn !== c.me) return false;
+      let r = 5; while (r >= 0 && s.b[r * 7 + col] != null) r--; if (r < 0) return false;
+      s.b[r * 7 + col] = c.me; s.last = r * 7 + col;
+      if (lineLen(s.b, 6, 7, r, col) >= 4) s.winners = [c.me]; else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me;
+    };
+G.ttt.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV; if (s.winners || s.turn !== c.me || s.b[i] != null) return false; s.b[i] = c.me; if (TTT_L.some(l => l.every(k => s.b[k] === c.me))) s.winners = [c.me]; else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me; };
+G.dots.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const N = s.N, kind = MV.kind, idx = MV.idx;
+      if (s.winners || s.turn !== c.me || s[kind][idx] != null) return false;
+      s[kind][idx] = c.me; let got = 0;
+      const done = (br, bc) => s.hz[br * N + bc] != null && s.hz[(br + 1) * N + bc] != null && s.vt[br * (N + 1) + bc] != null && s.vt[br * (N + 1) + bc + 1] != null;
+      const cand = kind === 'hz' ? [[Math.floor(idx / N) - 1, idx % N], [Math.floor(idx / N), idx % N]] : [[Math.floor(idx / (N + 1)), idx % (N + 1) - 1], [Math.floor(idx / (N + 1)), idx % (N + 1)]];
+      for (const [br, bc] of cand) { if (br < 0 || bc < 0 || br >= N || bc >= N) continue; if (s.box[br * N + bc] == null && done(br, bc)) { s.box[br * N + bc] = c.me; s.score[c.me]++; got++; } }
+      s.msg = got ? `${c.nm(c.me)} closed ${got > 1 ? got + ' boxes' : 'a box'} — go again!` : null;
+      if (s.box.every(x => x != null)) s.winners = topScorers(s.score); else if (!got) s.turn = (s.turn + 1) % s.score.length;
+    };
+G.reversi.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV;
+      if (s.winners || s.turn !== c.me) return false;
+      const fl = rvFlips(s.b, i, c.me); if (!fl.length) return false;
+      s.b[i] = c.me; fl.forEach(k => s.b[k] = c.me); s.last = i; s.msg = null;
+      const o = 1 - c.me;
+      if (rvMoves(s.b, o).length) s.turn = o;
+      else if (rvMoves(s.b, c.me).length) s.msg = `${c.nm(o)} has no moves — ${c.nm(c.me)} goes again!`;
+      else { const a = s.b.filter(x => x === 0).length, b = s.b.filter(x => x === 1).length; s.winners = a === b ? [] : [a > b ? 0 : 1]; }
+    };
+G.mancala.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV, mine = k => (c.me === 0 ? k >= 0 && k <= 5 : k >= 7 && k <= 12);
+      if (s.winners || s.turn !== c.me || !mine(i) || !s.p[i]) return false;
+      let seeds = s.p[i]; s.p[i] = 0; let k = i;
+      const skip = c.me === 0 ? 13 : 6, store = c.me === 0 ? 6 : 13;
+      while (seeds) { k = (k + 1) % 14; if (k === skip) continue; s.p[k]++; seeds--; }
+      s.msg = null;
+      if (k !== store && mine(k) && s.p[k] === 1 && s.p[12 - k] > 0) { s.p[store] += s.p[12 - k] + 1; s.msg = `${c.nm(c.me)} captured ${s.p[12 - k]}!`; s.p[k] = 0; s.p[12 - k] = 0; }
+      const a = range(6).reduce((t, x) => t + s.p[x], 0), b = range(6).reduce((t, x) => t + s.p[7 + x], 0);
+      if (!a || !b) { s.p[6] += a; s.p[13] += b; for (let x = 0; x < 6; x++) { s.p[x] = 0; s.p[7 + x] = 0; } s.winners = s.p[6] === s.p[13] ? [] : [s.p[6] > s.p[13] ? 0 : 1]; return; }
+      if (k === store) s.msg = (s.msg ? s.msg + ' ' : '') + 'Last stone in the store — go again!'; else s.turn = 1 - c.me;
+    };
+G.gomoku.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV, r = Math.floor(MV / 13), col = MV % 13; if (s.winners || s.turn !== c.me || s.b[i] != null) return false; s.b[i] = c.me; s.last = i; if (lineLen(s.b, 13, 13, r, col) >= 5) s.winners = [c.me]; else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me; };
+
+// ================= Computer opponents =================
+// Each game with a bot gets: G.x.moves(s, me) -> legal move list, G.x.bot(s, me, level) -> chosen move.
+const NM = () => 'Robo';
+const sim = (id, s, me, mv) => { const t = clone(s); if (G[id].move(t, me, mv, NM) === false) return null; return t; };
+const pickR = a => a[rand(a.length)];
+const BOT_LEVELS = { easy: { name: 'Robo', emoji: '🤖', label: 'Easy' }, smart: { name: 'Robo Pro', emoji: '🦾', label: 'Smart' } };
+
+// ---- Tic-Tac-Toe: smart = perfect play ----
+G.ttt.moves = s => range(9).filter(i => s.b[i] == null);
+function tttWin(b) { for (const l of TTT_L) if (b[l[0]] != null && l.every(k => b[k] === b[l[0]])) return b[l[0]]; return b.every(x => x != null) ? -1 : null; }
+function tttMM(b, p, me) { const w = tttWin(b); if (w === me) return 10; if (w === -1) return 0; if (w != null) return -10; let best = p === me ? -99 : 99; for (let i = 0; i < 9; i++) if (b[i] == null) { b[i] = p; const v = tttMM(b, 1 - p, me) * 0.9; b[i] = null; best = p === me ? Math.max(best, v) : Math.min(best, v); } return best; }
+G.ttt.bot = (s, me, lv) => {
+  const ms = G.ttt.moves(s);
+  if (lv === 'easy') { const win = ms.find(i => { const b = s.b.slice(); b[i] = me; return tttWin(b) === me; }); if (win != null && Math.random() < .7) return win; const blk = ms.find(i => { const b = s.b.slice(); b[i] = 1 - me; return tttWin(b) === 1 - me; }); if (blk != null && Math.random() < .5) return blk; return pickR(ms); }
+  let best = -999, out = []; for (const i of ms) { const b = s.b.slice(); b[i] = me; const v = tttMM(b, 1 - me, me); if (v > best) { best = v; out = [i]; } else if (v === best) out.push(i); } return pickR(out);
+};
+
+// ---- Connect Four: smart = alpha-beta search ----
+G.c4.moves = s => range(7).filter(c => s.b[c] == null);
+function c4Drop(b, col, p) { for (let r = 5; r >= 0; r--) if (b[r * 7 + col] == null) { b[r * 7 + col] = p; return r; } return -1; }
+function c4Eval(b, me) {
+  let sc = 0; for (let r = 0; r < 6; r++) if (b[r * 7 + 3] === me) sc += 3; else if (b[r * 7 + 3] === 1 - me) sc -= 3;
+  const W = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) for (const [dr, dc] of W) {
+    const r3 = r + dr * 3, c3 = c + dc * 3; if (r3 < 0 || r3 > 5 || c3 < 0 || c3 > 6) continue;
+    let m = 0, o = 0; for (let k = 0; k < 4; k++) { const v = b[(r + dr * k) * 7 + c + dc * k]; if (v === me) m++; else if (v === 1 - me) o++; }
+    if (m && o) continue; if (m === 3) sc += 6; else if (m === 2) sc += 2; if (o === 3) sc -= 8; else if (o === 2) sc -= 2;
+  }
+  return sc;
+}
+function c4AB(b, depth, a, bb, p, me) {
+  const ms = [3, 2, 4, 1, 5, 0, 6].filter(c => b[c] == null);
+  if (!ms.length) return 0;
+  if (!depth) return c4Eval(b, me);
+  let best = p === me ? -1e9 : 1e9;
+  for (const c of ms) {
+    const r = c4Drop(b, c, p);
+    let v; if (lineLen(b, 6, 7, r, c) >= 4) v = (p === me ? 1 : -1) * (1e6 + depth); else v = c4AB(b, depth - 1, a, bb, 1 - p, me);
+    b[r * 7 + c] = null;
+    if (p === me) { best = Math.max(best, v); a = Math.max(a, v); } else { best = Math.min(best, v); bb = Math.min(bb, v); }
+    if (a >= bb) break;
+  }
+  return best;
+}
+G.c4.bot = (s, me, lv) => {
+  const ms = G.c4.moves(s);
+  const wins = p => ms.filter(c => { const b = s.b.slice(); const r = c4Drop(b, c, p); return lineLen(b, 6, 7, r, c) >= 4; });
+  if (lv === 'easy') { const w = wins(me); if (w.length && Math.random() < .8) return w[0]; const bl = wins(1 - me); if (bl.length && Math.random() < .5) return bl[0]; return pickR(ms); }
+  let best = -1e9, out = [];
+  for (const c of ms) { const b = s.b.slice(); const r = c4Drop(b, c, me); const v = lineLen(b, 6, 7, r, c) >= 4 ? 1e7 : c4AB(b, 4, -1e9, 1e9, 1 - me, me); if (v > best) { best = v; out = [c]; } else if (v === best) out.push(c); }
+  return pickR(out);
+};
+
+// ---- Gomoku: pattern scoring ----
+G.gomoku.moves = s => { const out = []; const any = s.b.some(x => x != null); for (let i = 0; i < 169; i++) { if (s.b[i] != null) continue; if (!any) { if (i === 84) out.push(i); continue; } const r = Math.floor(i / 13), c = i % 13; let near = false; for (let dr = -2; dr <= 2 && !near; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < 13 && cc >= 0 && cc < 13 && s.b[rr * 13 + cc] != null) { near = true; break; } } if (near) out.push(i); } return out; };
+function gmScore(b, i, p) { const r = Math.floor(i / 13), c = i % 13; b[i] = p; let sc = 0; for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) { let k = 1, open = 0; for (const sg of [1, -1]) { let rr = r + dr * sg, cc = c + dc * sg; while (rr >= 0 && rr < 13 && cc >= 0 && cc < 13 && b[rr * 13 + cc] === p) { k++; rr += dr * sg; cc += dc * sg; } if (rr >= 0 && rr < 13 && cc >= 0 && cc < 13 && b[rr * 13 + cc] == null) open++; } sc += k >= 5 ? 1e6 : open === 0 ? 0 : Math.pow(10, k) * open; } b[i] = null; return sc; }
+G.gomoku.bot = (s, me, lv) => {
+  const ms = G.gomoku.moves(s), b = s.b.slice();
+  const sc = ms.map(i => ({ i, a: gmScore(b, i, me), d: gmScore(b, i, 1 - me) }));
+  const win = sc.find(x => x.a >= 1e6); if (win && (lv === 'smart' || Math.random() < .7)) return win.i;
+  if (lv === 'easy') { if (Math.random() < .35) return pickR(ms); const top = sc.map(x => ({ i: x.i, v: x.a + x.d * 0.3 })).sort((p, q) => q.v - p.v).slice(0, 6); return pickR(top).i; }
+  const block = sc.filter(x => x.d >= 1e6); if (block.length) return block[0].i;
+  let best = -1, out = ms[0]; for (const x of sc) { const v = x.a * 1.15 + x.d + Math.random() * 5; if (v > best) { best = v; out = x.i; } } return out;
+};
+
+// ---- Checkers: material + one-reply lookahead ----
+G.checkers.moves = (s, me) => { const out = []; for (let i = 0; i < 64; i++) { if (!s.b[i] || s.b[i].p !== me) continue; if (s.chain != null && s.chain !== i) continue; for (const m of ckMoves(s.b, i, s.chain != null)) out.push({ from: i, to: m.to, cap: m.cap }); } return out; };
+function ckVal(s, me) { if (s.winners) return s.winners.includes(me) ? 1e4 : -1e4; let v = 0; s.b.forEach((p, i) => { if (!p) return; const w = (p.k ? 1.7 : 1) + (p.k ? 0 : (p.p === 0 ? (7 - (i >> 3)) : (i >> 3)) * 0.04); v += p.p === me ? w : -w; }); return v; }
+function ckPlay(s, me, depthReply) { // returns best value for 'me' to move from s (follows chains)
+  const ms = G.checkers.moves(s, me); if (!ms.length) return -1e4;
+  let best = -1e9;
+  for (const m of ms) { const t = sim('checkers', s, me, m); if (!t) continue; let v; if (t.winners) v = ckVal(t, me); else if (t.turn === me) v = ckPlay(t, me, depthReply); else v = depthReply ? -ckPlay(t, 1 - me, 0) : ckVal(t, me); best = Math.max(best, v); }
+  return best;
+}
+G.checkers.bot = (s, me, lv) => {
+  const ms = G.checkers.moves(s, me);
+  if (lv === 'easy') { const caps = ms.filter(m => m.cap != null); return caps.length && Math.random() < .8 ? pickR(caps) : pickR(ms); }
+  let best = -1e9, out = [];
+  for (const m of ms) { const t = sim('checkers', s, me, m); if (!t) continue; let v; if (t.winners) v = ckVal(t, me); else if (t.turn === me) v = ckPlay(t, me, 1); else v = -ckPlay(t, 1 - me, 0); v += Math.random() * 0.05; if (v > best) { best = v; out = [m]; } }
+  return out[0] || pickR(ms);
+};
+
+// ---- Reversi: positional weights + mobility ----
+const RV_W = [100, -20, 10, 5, 5, 10, -20, 100, -20, -50, -2, -2, -2, -2, -50, -20, 10, -2, 1, 1, 1, 1, -2, 10, 5, -2, 1, 0, 0, 1, -2, 5, 5, -2, 1, 0, 0, 1, -2, 5, 10, -2, 1, 1, 1, 1, -2, 10, -20, -50, -2, -2, -2, -2, -50, -20, 100, -20, 10, 5, 5, 10, -20, 100];
+G.reversi.moves = (s, me) => rvMoves(s.b, me);
+G.reversi.bot = (s, me, lv) => {
+  const ms = rvMoves(s.b, me);
+  if (lv === 'easy') return Math.random() < .6 ? pickR(ms) : ms.reduce((a, b) => rvFlips(s.b, b, me).length > rvFlips(s.b, a, me).length ? b : a);
+  let best = -1e9, out = ms[0];
+  for (const i of ms) { const t = sim('reversi', s, me, i); if (!t) continue; let v = 0; t.b.forEach((x, k) => { if (x === me) v += RV_W[k]; else if (x === 1 - me) v -= RV_W[k]; }); v -= rvMoves(t.b, 1 - me).length * 3; if (t.winners) v = t.winners.includes(me) ? 1e6 : -1e6; if (v > best) { best = v; out = i; } }
+  return out;
+};
+
+// ---- Mancala: greedy with extra-turn chasing + reply check ----
+G.mancala.moves = (s, me) => (me === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]).filter(i => s.p[i] > 0);
+function mcVal(t, me) { const ms = me === 0 ? 6 : 13, os = me === 0 ? 13 : 6; if (t.winners) return t.winners.includes(me) ? 1e4 : (t.winners.length ? -1e4 : 0); return t.p[ms] - t.p[os]; }
+function mcBest(s, me, depth) { const ms = G.mancala.moves(s, me); if (!ms.length) return mcVal(s, me); let best = -1e9; for (const i of ms) { const t = sim('mancala', s, me, i); if (!t) continue; let v; if (t.winners || !depth) v = mcVal(t, me); else if (t.turn === me) v = mcBest(t, me, depth - 1) + 0.5; else v = -mcBest(t, 1 - me, depth - 1); best = Math.max(best, v); } return best; }
+G.mancala.bot = (s, me, lv) => {
+  const ms = G.mancala.moves(s, me);
+  if (lv === 'easy') { const extra = ms.find(i => { const t = sim('mancala', s, me, i); return t && !t.winners && t.turn === me; }); return extra != null && Math.random() < .6 ? extra : pickR(ms); }
+  let best = -1e9, out = ms[0];
+  for (const i of ms) { const t = sim('mancala', s, me, i); if (!t) continue; let v; if (t.winners) v = mcVal(t, me); else if (t.turn === me) v = mcBest(t, me, 3) + 0.5; else v = -mcBest(t, 1 - me, 3); if (v > best) { best = v; out = i; } }
+  return out;
+};
+
+// ---- Dots & Boxes: grab boxes, never hand over a 3-sided box if avoidable ----
+G.dots.moves = s => [...s.hz.map((v, i) => v == null ? { kind: 'hz', idx: i } : null), ...s.vt.map((v, i) => v == null ? { kind: 'vt', idx: i } : null)].filter(Boolean);
+function dotsSides(s, br, bc) { const N = s.N; return (s.hz[br * N + bc] != null) + (s.hz[(br + 1) * N + bc] != null) + (s.vt[br * (N + 1) + bc] != null) + (s.vt[br * (N + 1) + bc + 1] != null); }
+function dotsGift(s) { let k = 0; for (let r = 0; r < s.N; r++) for (let c = 0; c < s.N; c++) if (s.box[r * s.N + c] == null && dotsSides(s, r, c) === 3) k++; return k; }
+G.dots.bot = (s, me, lv) => {
+  const ms = G.dots.moves(s);
+  const scored = ms.map(m => { const t = sim('dots', s, me, m); return { m, got: t ? t.score[me] - s.score[me] : 0, gift: t ? dotsGift(t) : 9 }; });
+  const grab = scored.filter(x => x.got > 0); if (grab.length && (lv === 'smart' || Math.random() < .75)) return pickR(grab).m;
+  if (lv === 'easy') return pickR(ms);
+  const safe = scored.filter(x => x.gift === 0); if (safe.length) return pickR(safe).m;
+  const min = Math.min(...scored.map(x => x.gift)); return pickR(scored.filter(x => x.gift === min)).m;
+};
+
+// ---- driver: whichever human is looking at the room makes the robot's move ----
+let botTimer = null, botKey = '';
+function maybeBot() {
+  const row = cur; if (!row || row.missing || row.status !== 'playing' || !row.state || row.state.winners) return;
+  if (seatOf(row) < 0) return;
+  const bi = row.players.findIndex((p, i) => p.bot && needs(row, i)); if (bi < 0) return;
+  const key = row.code + ':' + row.version; if (botKey === key) return; botKey = key;
+  clearTimeout(botTimer);
+  botTimer = setTimeout(() => {
+    const code = row.code, def = G[row.game], lv = row.players[bi].bot;
+    mutate(code, r => {
+      const s = r.state; if (!s || s.winners || !needs(r, bi)) return false;
+      const mv = def.bot(s, bi, lv); if (mv == null) return false;
+      return def.move(s, bi, mv, i => r.players[i] ? r.players[i].name : '?');
+    });
+  }, 650 + rand(500));
+}
+
+// ================= Extras: sounds, confetti, push, messages, badges =================
+const VAPID_PUB = 'BAN-tRQXvOyvDsoGWovTncBXXoPsQ82lJmk6FekYL0z2Ivb3PPzQiAzu7RhzTSoiOH75gHx6kaalVtLx_-Y59ro';
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+const isBot = p => p && (p.bot || String(p.id).startsWith('bot-'));
+
+// ---------- sounds & haptics ----------
+let actx = null;
+const SND = { on: lsGet('fg_sound', '1') === '1' };
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { } }
+document.addEventListener('pointerdown', unlockAudio, { passive: true });
+function tone(seq) {
+  if (!SND.on || !actx) return;
+  try {
+    let t = actx.currentTime + 0.01;
+    for (const [f, d, type, vol] of seq) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.14, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.85;
+    }
+  } catch (e) { }
+}
+const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } };
+const sfx = {
+  move: () => { tone([[700, .06, 'triangle', .1]]); buzz(12); },
+  other: () => tone([[520, .07, 'triangle', .08]]),
+  turn: () => { tone([[523, .1], [659, .1], [784, .18]]); buzz([60, 40, 60]); },
+  win: () => { tone([[523, .11], [659, .11], [784, .11], [1047, .4]]); buzz([80, 50, 80, 50, 160]); },
+  lose: () => tone([[392, .16], [330, .16], [262, .3]]),
+  msg: () => { tone([[880, .06], [1320, .1]]); buzz(20); },
+  badge: () => tone([[784, .09], [988, .09], [1175, .09], [1568, .3]]),
+};
+function toggleSound() { SND.on = !SND.on; lsSet('fg_sound', SND.on ? '1' : '0'); if (SND.on) { unlockAudio(); sfx.move(); } render(); }
+
+// ---------- confetti ----------
+function celebrate(big) {
+  if (typeof confetti !== 'function') return;
+  const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de'];
+  confetti({ particleCount: big ? 140 : 70, spread: 80, origin: { y: 0.65 }, colors, disableForReducedMotion: true });
+  if (big) setTimeout(() => { confetti({ particleCount: 60, angle: 60, spread: 60, origin: { x: 0, y: 0.7 }, colors }); confetti({ particleCount: 60, angle: 120, spread: 60, origin: { x: 1, y: 0.7 }, colors }); }, 250);
+}
+function floatEmoji(e) {
+  const el = h('div', { class: 'floaty' }, e); document.body.append(el);
+  el.style.left = (20 + rand(60)) + 'vw'; setTimeout(() => el.remove(), 1900);
+}
+
+// ---------- push notifications ----------
+function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }
+function pushState() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return isIOS && !isStandalone() ? 'ios-install' : 'unsupported';
+  if (Notification.permission === 'granted' && lsGet('fg_push', '') === (ME && ME.id)) return 'on';
+  if (Notification.permission === 'denied') return 'blocked';
+  return 'off';
+}
+async function enablePush() {
+  const st = pushState();
+  if (st === 'ios-install') return toast('On iPhone: tap Share → Add to Home Screen, open the app from there, then turn on notifications.');
+  if (st === 'unsupported') return toast('This browser can’t do notifications.');
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Notifications are blocked — allow them in Settings.'); return render(); }
+    await savePushSub(true);
+    toast('🔔 Notifications on!'); render();
+  } catch (e) { console.error(e); toast('Couldn’t turn on notifications'); }
+}
+async function savePushSub(force) {
+  if (!ME || !('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted') return;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) { if (!force && lsGet('fg_push', '') !== ME.id) return; sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) }); }
+  await DB.saveSub(sub.toJSON(), ME.id);
+  lsSet('fg_push', ME.id);
+}
+function notifyPlayers(row, ids, title, body, tag) {
+  ids = ids.filter(id => id && id !== ME.id && !String(id).startsWith('bot-'));
+  if (ids.length) DB.notify({ room: row.code, to: ids, title, body, tag }).catch(() => { });
+}
+
+// ---------- reacting to game changes ----------
+const seen = new Map(); // code -> {v, done, g}
+function winText(row) { const w = row.state.winners; if (!w.length) return 'It’s a draw!'; if (w.length === row.players.length && w.length > 1) return 'It’s a tie!'; return w.map(i => row.players[i].name).join(' & ') + ' won!'; }
+function afterCommit(prev, next) { // I just made a change that saved
+  const def = G[next.game]; if (!def || !next.state) return;
+  if (next.state.winners && !(prev.state && prev.state.winners)) {
+    notifyPlayers(next, next.players.map(p => p.id), `${def.emoji} ${def.name}: game over`, winText(next), next.code);
+    checkBadgesSoon();
+    return;
+  }
+  const ids = next.players.map((p, i) => (needs(next, i) && !needs(prev, i)) ? p.id : null).filter(Boolean);
+  if (ids.length) notifyPlayers(next, ids, `Your turn! ${def.emoji}`, prev.status === 'lobby' ? `${def.name} is starting — ${ME.name} is ready` : `${ME.name} made a move in ${def.name}`, next.code);
+}
+function onRoomChanged(prev, next, mine) { // any change to the room I’m looking at
+  if (!prev || prev.code !== next.code || !next.state) return;
+  const me = seatOf(next), done = next.state.winners, wasDone = prev.state && prev.state.winners;
+  if (done && !wasDone) {
+    if (me >= 0 && done.includes(me) && done.length < next.players.length) { sfx.win(); celebrate(true); }
+    else if (me >= 0 && done.length && !done.includes(me)) sfx.lose();
+    else { sfx.win(); celebrate(false); }
+    if (!mine) checkBadgesSoon();
+  } else if (me >= 0 && needs(next, me) && !needs(prev, me)) sfx.turn();
+  else if (mine) sfx.move(); else sfx.other();
+}
+
+// ---------- quick messages & reactions ----------
+const REACTS = ['👍', '😂', '😮', '😢', '❤️', '🎉'];
+const PRESETS = ['Good move! 👏', 'Your turn! 😄', 'Love you ❤️', 'On break, back soon ⏳', 'Nice try! 😅', 'Rematch? 🔁', 'Gotta work, play later 👋', 'Miss you! 🤗', 'Hmm, thinking… 🤔', 'You got this! 💪'];
+const msgCache = new Map(); // room -> [msgs]
+const unread = new Map();
+let lastNudge = 0, chatOpen = false;
+async function loadMsgs(code) { try { const m = await DB.msgs(code); msgCache.set(code, m); if (cur && cur.code === code) renderChat(); } catch (e) { } }
+function sendMsg(text, kind) {
+  const row = cur; if (!row || seatOf(row) < 0) return;
+  const m = { room: row.code, player_id: ME.id, name: ME.name, emoji: ME.emoji, text: text.slice(0, 120), kind: kind || 'msg' };
+  addMsg({ ...m, created_at: new Date().toISOString(), local: true });
+  DB.sendMsg(m).catch(() => toast('Message didn’t send'));
+  const others = row.players.filter(p => p.id !== ME.id && !isBot(p)).map(p => p.id);
+  const def = G[row.game];
+  if (kind === 'nudge') notifyPlayers(row, row.players.filter((p, i) => needs(row, i)).map(p => p.id), `👋 ${ME.name} nudged you`, `It’s your turn in ${def.name}!`, row.code);
+  else notifyPlayers(row, others, `${ME.emoji} ${ME.name}`, kind === 'react' ? `reacted ${text} in ${def.name}` : text, row.code + '-msg');
+  if (kind === 'react') floatEmoji(text);
+}
+function addMsg(m) {
+  const list = msgCache.get(m.room) || [];
+  if (!m.local && m.player_id === ME.id) { // replace my optimistic copy
+    const k = list.findIndex(x => x.local && x.text === m.text && x.player_id === m.player_id); if (k >= 0) { list[k] = m; msgCache.set(m.room, list); return; }
+  }
+  list.push(m); if (list.length > 60) list.shift(); msgCache.set(m.room, list);
+}
+function onIncomingMsg(m) {
+  if (!ME || m.player_id === ME.id) { addMsg(m); return; }
+  addMsg(m);
+  const viewing = cur && cur.code === m.room && route().name === 'room';
+  const inRoom = (cur && cur.code === m.room && seatOf(cur) >= 0) || mineCache.has(m.room);
+  if (!inRoom) return;
+  if (viewing) {
+    if (m.kind === 'react') { floatEmoji(m.text); sfx.msg(); }
+    else { showBubble(m); sfx.msg(); if (!chatOpen) unread.set(m.room, (unread.get(m.room) || 0) + 1); }
+    renderChat();
+  } else if (m.kind !== 'react') { unread.set(m.room, (unread.get(m.room) || 0) + 1); if (route().name === 'home') render(); }
+}
+function showBubble(m) {
+  document.querySelectorAll('.bubble').forEach(b => b.remove());
+  const b = h('div', { class: 'bubble' }, h('span', { class: 'be' }, m.emoji || '💬'), h('div', null, h('b', null, m.name), h('div', null, m.kind === 'nudge' ? '👋 nudged you — your turn!' : m.text)));
+  document.body.append(b); setTimeout(() => b.classList.add('out'), 3800); setTimeout(() => b.remove(), 4300);
+}
+function chatBar(row) {
+  const me = seatOf(row); if (me < 0) return null;
+  if (row.status !== 'lobby' && !row.players.some((p, i) => i !== me && !isBot(p))) return null;
+  const waiting = row.status === 'playing' && !row.state.winners && row.players.some((p, i) => i !== me && !isBot(p) && needs(row, i));
+  const n = unread.get(row.code) || 0;
+  return h('div', { class: 'chatbar' },
+    h('div', { class: 'reacts' }, REACTS.map(e => h('button', { onclick: () => sendMsg(e, 'react') }, e))),
+    h('div', { class: 'row', style: { gap: '6px', flexWrap: 'nowrap' } },
+      waiting ? h('button', { class: 'pillbtn', onclick: () => { if (Date.now() - lastNudge < 60000) return toast('Nudge sent — give them a minute 🙂'); lastNudge = Date.now(); sendMsg('👋 Nudge!', 'nudge'); toast('👋 Nudge sent!'); } }, '👋 Nudge') : null,
+      h('button', { class: 'pillbtn', onclick: () => { chatOpen = true; unread.set(row.code, 0); openChat(); } }, '💬', n ? h('span', { class: 'dotn' }, n) : null)));
+}
+function renderChat() {
+  const bar = $('.r-chat'); if (bar && cur) bar.replaceChildren(chatBar(cur) || '');
+  const sheet = $('.sheet .msgs'); if (sheet && cur) fillMsgs(sheet, cur.code);
+}
+function fillMsgs(el, code) {
+  const list = (msgCache.get(code) || []).filter(m => m.kind !== 'react').slice(-30);
+  el.replaceChildren(...(list.length ? list.map(m => h('div', { class: 'm' + (m.player_id === ME.id ? ' mine' : '') }, m.player_id === ME.id ? null : h('small', null, m.emoji, ' ', m.name), h('div', null, m.kind === 'nudge' ? '👋 Nudge!' : m.text))) : [h('p', { class: 'muted center' }, 'No messages yet — say hi! 👋')]));
+  el.scrollTop = el.scrollHeight;
+}
+function openChat() {
+  document.querySelectorAll('.modal').forEach(m => m.remove());
+  const msgs = h('div', { class: 'msgs' });
+  const inp = h('input', { class: 'tin', placeholder: 'Message…', maxlength: 120, enterkeyhint: 'send' });
+  const send = () => { const t = inp.value.trim(); if (!t) return; inp.value = ''; sendMsg(t, 'msg'); fillMsgs(msgs, cur.code); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  const close = () => { chatOpen = false; modal.remove(); renderChat(); };
+  const modal = h('div', { class: 'modal sheetwrap', onclick: e => { if (e.target === modal) close(); } }, h('div', { class: 'sheet' },
+    h('div', { class: 'grabber' }), h('div', { class: 'sheethead' }, h('b', null, 'Messages'), h('button', { class: 'navbtn', onclick: close }, 'Done')),
+    msgs,
+    h('div', { class: 'presets' }, PRESETS.map(p => h('button', { onclick: () => { sendMsg(p, 'msg'); fillMsgs(msgs, cur.code); } }, p))),
+    h('div', { class: 'row', style: { flexWrap: 'nowrap', marginTop: '8px' } }, inp, h('button', { class: 'btn', style: { padding: '10px 16px' }, onclick: send }, 'Send'))));
+  document.body.append(modal); fillMsgs(msgs, cur.code);
+}
+
+// ---------- badges & streaks ----------
+const BADGES = [
+  { id: 'first', e: '🥇', n: 'First Win', d: 'Win your first game', t: x => x.wins >= 1 },
+  { id: 'w10', e: '🏅', n: '10 Wins', d: 'Win 10 games', t: x => x.wins >= 10 },
+  { id: 'w25', e: '🏆', n: '25 Wins', d: 'Win 25 games', t: x => x.wins >= 25 },
+  { id: 'w50', e: '👑', n: 'Champion', d: 'Win 50 games', t: x => x.wins >= 50 },
+  { id: 'hot', e: '🔥', n: 'Hot Streak', d: 'Win 3 games in a row', t: x => x.bestRun >= 3 },
+  { id: 'spec', e: '🎯', n: 'Specialist', d: 'Win 5 times at one game', t: x => x.topGame >= 5 },
+  { id: 'exp', e: '🧭', n: 'Explorer', d: 'Play 5 different games', t: x => x.kinds >= 5 },
+  { id: 'all', e: '🌈', n: 'Game Master', d: 'Play 15 different games', t: x => x.kinds >= 15 },
+  { id: 'd3', e: '📅', n: '3-Day Streak', d: 'Play 3 days in a row', t: x => x.bestDays >= 3 },
+  { id: 'd7', e: '🗓️', n: 'Week Warrior', d: 'Play 7 days in a row', t: x => x.bestDays >= 7 },
+  { id: 'robo', e: '🤖', n: 'Robot Beater', d: 'Beat Robo', t: x => x.beatEasy },
+  { id: 'pro', e: '🦾', n: 'Pro Beater', d: 'Beat Robo Pro', t: x => x.beatSmart },
+  { id: 'fam', e: '🏠', n: 'Family Time', d: 'Play 20 games with family', t: x => x.famGames >= 20 },
+];
+const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
+function statsFor(res, id) {
+  const mine = res.filter(r => r.players.some(p => p.id === id)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const won = r => r.winners.includes(id) && r.winners.length < r.players.length;
+  let run = 0, bestRun = 0; const perGame = {}, kinds = new Set(), days = new Set();
+  let beatEasy = false, beatSmart = false, famGames = 0;
+  for (const r of mine) {
+    kinds.add(r.game); days.add(dayKey(r.created_at));
+    if (won(r)) { run++; bestRun = Math.max(bestRun, run); perGame[r.game] = (perGame[r.game] || 0) + 1; if (r.players.some(p => String(p.id).startsWith('bot-easy'))) beatEasy = true; if (r.players.some(p => String(p.id).startsWith('bot-smart'))) beatSmart = true; } else run = 0;
+    if (r.players.filter(p => !isBot(p)).length >= 2) famGames++;
+  }
+  // day streaks
+  const ds = [...days].map(k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }).sort((a, b) => a - b);
+  let bestDays = 0, curRun = 0, prev = null;
+  for (const t of ds) { curRun = prev != null && Math.round((t - prev) / 864e5) === 1 ? curRun + 1 : 1; bestDays = Math.max(bestDays, curRun); prev = t; }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const lastDay = ds.length ? ds[ds.length - 1] : null;
+  const streak = lastDay != null && (today.getTime() - lastDay) / 864e5 <= 1 ? curRun : 0;
+  const x = { wins: mine.filter(won).length, played: mine.length, bestRun, topGame: Math.max(0, ...Object.values(perGame)), kinds: kinds.size, bestDays, streak, beatEasy, beatSmart, famGames };
+  x.badges = BADGES.filter(b => b.t(x)).map(b => b.id);
+  return x;
+}
+let badgeTimer = null;
+function checkBadgesSoon() { clearTimeout(badgeTimer); badgeTimer = setTimeout(checkBadges, 1800); }
+let myStats = null;
+async function checkBadges() {
+  if (!ME) return;
+  try {
+    const res = await DB.results(); myStats = statsFor(res, ME.id);
+    const key = 'fg_badges_' + ME.id, had = lsGet(key, null);
+    const known = had ? had.split(',') : null;
+    lsSet(key, myStats.badges.join(','));
+    if (known) { const fresh = myStats.badges.filter(b => !known.includes(b)); fresh.forEach((id, k) => setTimeout(() => { const b = BADGES.find(x => x.id === id); sfx.badge(); celebrate(false); toast(`${b.e} New badge: ${b.n}!`); }, 900 + k * 2800)); }
+    if (route().name === 'home') render();
+  } catch (e) { }
+}
+
+// ---------- scoreboard (week / all time / badges) ----------
+let scoreTab = 'week';
+function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d; }
+function renderScores(app, res) {
+  app.append(topbar('Scoreboard', backBtn()));
+  if (!res) { app.append(h('p', { class: 'muted center' }, 'Loading…')); return; }
+  app.append(h('div', { class: 'seg' }, [['week', 'This Week'], ['all', 'All Time'], ['badges', 'Badges']].map(([k, l]) => h('button', { class: scoreTab === k ? 'on' : '', onclick: () => { scoreTab = k; app.innerHTML = ''; renderScores(app, res); } }, l))));
+  const humans = new Map();
+  for (const r of res) for (const p of r.players) if (!isBot(p) && !humans.has(p.id)) humans.set(p.id, p);
+  if (!humans.size) { app.append(h('div', { class: 'panel center' }, 'No finished games yet — go play one! 🎲')); return; }
+  if (scoreTab === 'badges') {
+    const ids = [ME.id, ...[...humans.keys()].filter(i => i !== ME.id)];
+    for (const id of ids) {
+      const p = humans.get(id) || ME, st = statsFor(res, id);
+      app.append(h('div', { class: 'sect' }, h('span', null, p.emoji, ' ', p.name), h('small', null, st.badges.length, ' / ', BADGES.length, st.streak >= 2 ? ` · 🔥 ${st.streak}-day streak` : '')));
+      app.append(h('div', { class: 'badges' }, BADGES.map(b => { const got = st.badges.includes(b.id); if (!got && id !== ME.id) return null; return h('div', { class: 'bdg' + (got ? '' : ' locked') }, h('div', { class: 'be' }, b.e), h('b', null, b.n), h('small', null, b.d)); })));
+    }
+    return;
+  }
+  const since = scoreTab === 'week' ? weekStart() : new Date(0);
+  const rs = res.filter(r => new Date(r.created_at) >= since);
+  const rows = [...humans.values()].map(p => { const mine = rs.filter(r => r.players.some(q => q.id === p.id)); return { p, w: mine.filter(r => r.winners.includes(p.id) && r.winners.length < r.players.length).length, g: mine.length }; }).filter(x => x.g || scoreTab === 'all').sort((a, b) => b.w - a.w || b.g - a.g);
+  if (!rows.length) { app.append(h('div', { class: 'panel center' }, 'No games yet this week — start one! 🎲')); return; }
+  app.append(h('div', { class: 'mine' }, rows.map((x, i) => h('div', { class: 'mrow' }, h('span', { class: 'rank' }, ['🥇', '🥈', '🥉'][i] || (i + 1)), h('span', { class: 'e', style: { background: 'var(--fill)' } }, x.p.emoji), h('div', { class: 't' }, h('div', null, h('b', null, x.p.name)), h('div', { class: 'sub' }, `${x.g} game${x.g === 1 ? '' : 's'} played`)), h('b', { style: { fontSize: '22px' } }, x.w), h('small', { class: 'muted' }, ' wins')))));
+  if (scoreTab === 'week') app.append(h('p', { class: 'muted center', style: { fontSize: '13px' } }, 'Resets every Monday'));
+  const per = new Map();
+  for (const r of rs) for (const w of r.winners) { if (r.winners.length >= r.players.length || String(w).startsWith('bot-')) continue; const k = r.game + '|' + w; per.set(k, (per.get(k) || 0) + 1); }
+  const people = rows.map(x => x.p);
+  const lines = ORDER.filter(id => people.some(p => per.get(id + '|' + p.id)));
+  if (lines.length) {
+    app.append(h('div', { class: 'sect' }, 'Wins by game'));
+    app.append(h('div', { class: 'panel', style: { padding: '6px 14px' } }, h('table', { class: 'sc' }, h('tr', null, h('th', null, 'Game'), people.map(p => h('th', null, p.emoji))), lines.map(id => h('tr', null, h('td', null, G[id].emoji, ' ', G[id].name), people.map(p => h('td', null, per.get(id + '|' + p.id) || '·')))))));
+  }
+}
+</script>
+</body>
+</html>

@@ -165,7 +165,7 @@ function bsPlace() {
   return ships;
 }
 reg({
-  id: 'battleship', name: 'Battleship', emoji: '🚢', min: 2, max: 2, blurb: 'Hide your fleet, hunt theirs.',
+  id: 'battleship', name: 'Battleship', emoji: '🚢', min: 2, max: 2, blurb: 'Hide your fleet, hunt theirs. Hit and fire again!',
   init: (n, p) => { const f = firstOf(2, p); return { phase: 'setup', ships: [bsPlace(), bsPlace()], ready: [false, false], shots: [Array(100).fill(0), Array(100).fill(0)], turn: f, first: f, winners: null }; },
   needs: (s, i) => s.phase === 'setup' ? !s.ready[i] : s.turn === i,
   score: (s, i) => s.ships[i].filter(sh => !sh.every(k => s.shots[i][k] === 2)).length + ' 🚢',
@@ -178,11 +178,44 @@ reg({
     }, 'sea' + (small ? ' small' : ''));
     if (s.phase === 'setup') {
       if (me < 0) { c.el.append(h('p', { class: 'center' }, 'Players are placing their ships…')); return; }
-      c.el.append(h('h3', { class: 'center' }, 'Your fleet'), fleet(me));
+      if (s.ready[me]) c.el.append(h('h3', { class: 'center' }, 'Your fleet'), fleet(me));
+      else {
+        // Arrange your own fleet: tap a ship to pick it up, tap water to move it, Rotate to turn it.
+        const ui = c.ui, mine = s.ships[me];
+        const cellShip = k => mine.findIndex(sh => sh.includes(k));
+        const isHz = sh => sh.length > 1 && sh[1] === sh[0] + 1;
+        const fit = (ships, idx, r, col, hz) => {
+          const len = BS_SHIPS[idx]; r = Math.min(r, hz ? 9 : 10 - len); col = Math.min(col, hz ? 10 - len : 9);
+          const cells = range(len).map(q => hz ? r * 10 + col + q : (r + q) * 10 + col);
+          return cells.every(k => ships.every((sh, j) => j === idx || !sh.includes(k))) ? cells : null;
+        };
+        const put = (idx, cells) => c.act(s => { if (s.ready[me]) return false; s.ships[me][idx] = cells; });
+        c.el.append(h('h3', { class: 'center' }, 'Arrange your fleet'));
+        c.el.append(grid(10, 10, (r, col) => {
+          const k = r * 10 + col, si = cellShip(k);
+          return h('button', {
+            class: 'cell' + (si >= 0 ? ' ship' : '') + (si >= 0 && si === ui.sel ? ' sel' : ''),
+            onclick: () => {
+              if (si >= 0) { ui.sel = si === ui.sel ? null : si; render(); return; }
+              if (ui.sel == null) return toast('Tap a ship first');
+              const cells = fit(mine, ui.sel, r, col, isHz(mine[ui.sel]));
+              if (!cells) return toast("Doesn't fit there");
+              put(ui.sel, cells);
+            }
+          });
+        }, 'sea'));
+        const rot = () => {
+          if (ui.sel == null) return toast('Tap a ship first');
+          const sh = mine[ui.sel], cells = fit(mine, ui.sel, sh[0] / 10 | 0, sh[0] % 10, !isHz(sh));
+          if (!cells) return toast("Can't turn it here");
+          put(ui.sel, cells);
+        };
+        c.say(ui.sel == null ? 'Tap a ship to pick it up' : 'Tap water to move it, or Rotate');
+        c.el2.append(h('div', { class: 'row c mt' }, h('button', { class: 'btn sec', onclick: rot }, '🔄 Rotate')));
+      }
       if (!s.ready[me]) {
-        c.say('Place your ships, then tap Ready');
         c.el2.append(h('div', { class: 'row c mt' },
-          h('button', { class: 'btn sec', onclick: () => c.act(s => { if (s.ready[me]) return false; s.ships[me] = bsPlace(); }) }, '🔀 Shuffle ships'),
+          h('button', { class: 'btn sec', onclick: () => c.act(s => { if (s.ready[me]) return false; s.ships[me] = bsPlace(); c.ui.sel = null; }) }, '🔀 Shuffle ships'),
           h('button', { class: 'btn good', onclick: () => c.act(s => { if (s.ready[me]) return false; s.ready[me] = true; if (s.ready.every(Boolean)) { s.phase = 'play'; s.msg = 'Battle stations! 🚢'; } }) }, '✅ Ready')));
       } else c.el2.append(h('p', { class: 'center muted' }, 'Ready! Waiting for the other captain…'));
       return;
@@ -198,7 +231,7 @@ reg({
           s.shots[o][k] = hit ? 2 : 1;
           const ship = s.ships[o].find(x => x.includes(k));
           s.msg = hit ? (ship.every(x => s.shots[o][x] === 2) ? `💥 ${c.nm(me)} sank a ship (${ship.length})!` : `💥 ${c.nm(me)} hit!`) : `🌊 ${c.nm(me)} missed.`;
-          if (s.ships[o].every(x => x.every(y => s.shots[o][y] === 2))) s.winners = [me]; else s.turn = o;
+          if (s.ships[o].every(x => x.every(y => s.shots[o][y] === 2))) s.winners = [me]; else if (!hit) s.turn = o; /* a hit keeps the turn */
         })
       }, sh === 2 ? '💥' : null);
     }, 'sea'));

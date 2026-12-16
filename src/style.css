@@ -108,6 +108,7 @@ h1,h2,h3,.fun{margin:0;letter-spacing:-.02em}
 .sea .cell{background:#5ac8fa;border-radius:4px;font-size:16px}
 .sea{gap:2px}
 .sea .cell.ship{background:#8e8e93}
+.sea .cell.ship.sel{background:#ff9500;box-shadow:0 0 0 2px #fff inset}
 .sea .cell.hit{background:#ff3b30}
 .sea .cell.sunk{background:#7a1a14}
 .sea .cell.miss::after{content:"";width:24%;height:24%;border-radius:50%;background:#ffffffaa}

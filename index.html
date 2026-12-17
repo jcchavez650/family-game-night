@@ -259,6 +259,10 @@ table.sc th{color:var(--dim);font-size:12px}
 .cell.win{animation:winpulse 1s ease-in-out infinite alternate;box-shadow:inset 0 0 0 3px #34c759,0 0 10px #34c759aa;z-index:1}
 @keyframes winpulse{from{filter:brightness(1)}to{filter:brightness(1.35)}}
 .cell.must{box-shadow:inset 0 0 0 3px #ff9500;animation:winpulse .8s ease-in-out infinite alternate}
+.pcode:empty{display:none}
+.pcode{margin-top:12px;padding:12px;border-radius:14px;background:var(--fill,rgba(120,120,128,.12))}
+.bigcode{font:800 36px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-align:center;margin:6px 0}
+.pcode .tin{width:100%;box-sizing:border-box;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -309,7 +313,7 @@ function uid() { return (crypto.randomUUID ? crypto.randomUUID() : 'u' + Date.no
 // ---------- data layer (Supabase, or in-memory mock for testing) ----------
 const DB = (() => {
   if (window.FG_MOCK) {
-    const rooms = new Map(), results = [], subs = [], msgs = [], msubs = [];
+    const rooms = new Map(), results = [], subs = [], msgs = [], msubs = [], players = new Map();
     const emit = row => setTimeout(() => subs.forEach(f => f(clone(row))), 5);
     return {
       mock: true, rooms,
@@ -321,6 +325,8 @@ const DB = (() => {
       addResult: async r => { results.unshift({ ...r, created_at: new Date().toISOString() }); },
       subscribe: f => subs.push(f),
       deleteRoom: async (code, pid) => { const r = rooms.get(code); if (!r || !r.players.some(p => p.id === pid)) return false; rooms.delete(code); setTimeout(() => subs.forEach(f => f({ code, _deleted: true })), 5); return true; },
+      playerCode: async me => { for (const [c, p] of players) if (p.id === me.id) { players.set(c, { id: me.id, name: me.name, emoji: me.emoji }); return c; } const c = Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rand(32)]).join(''); players.set(c, { id: me.id, name: me.name, emoji: me.emoji }); return c; },
+      playerByCode: async code => clone(players.get(String(code).trim().toUpperCase().replace(/ /g, '')) || null),
       saveSub: async () => { }, notify: async b => { (window.FG_NOTIFS = window.FG_NOTIFS || []).push(b); },
       msgs: async room => clone(msgs.filter(m => m.room === room)),
       sendMsg: async m => { const r = { ...clone(m), id: msgs.length + 1, created_at: new Date().toISOString() }; msgs.push(r); setTimeout(() => msubs.forEach(f => f(clone(r))), 5); },
@@ -342,6 +348,8 @@ const DB = (() => {
     subscribeMsgs: f => { sb.channel('fg_msgs_all').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'fg_messages' }, p => { if (p.new) f(p.new); }).subscribe(); },
     subscribe: f => { sb.channel('fg_rooms_all').on('postgres_changes', { event: '*', schema: 'public', table: 'fg_rooms' }, p => { if (p.eventType === 'DELETE') { if (p.old && p.old.code) f({ code: p.old.code, _deleted: true }); } else if (p.new && p.new.code) f(p.new); }).subscribe(); },
     deleteRoom: async (code, pid) => { const { data, error } = await sb.rpc('fg_delete_room', { p_code: code, p_player: pid }); if (error) throw error; return !!data; },
+    playerCode: async me => { const { data, error } = await sb.rpc('fg_player_code', { p_id: me.id, p_name: me.name, p_emoji: me.emoji }); if (error) throw error; return data; },
+    playerByCode: async code => { const { data, error } = await sb.rpc('fg_player_by_code', { p_code: code }); if (error) throw error; return data; },
   };
 })();
 
@@ -526,9 +534,46 @@ function renderProfile(app, first) {
   draw();
   const save = () => {
     const n = name.value.trim(); if (!n) return toast('Type your name');
+    const hadCode = ME && localStorage.getItem('fg_code_' + ME.id);
     ME = { id: ME ? ME.id : uid(), name: n, emoji }; saveMe(); modal.remove(); onRoute();
+    if (hadCode) DB.playerCode(ME).catch(e => console.error(e)); // keep name/avatar in sync on other phones
   };
-  const modal = h('div', { class: 'modal' }, h('div', { class: 'panel' }, h('h2', null, first ? '👋 Who’s playing?' : 'Your profile'), h('p', { class: 'muted' }, 'Pick a name and a buddy. Each phone keeps its own player.'), name, pick, h('div', { class: 'row' }, h('button', { class: 'btn', style: { flex: 1 }, onclick: save }, first ? "Let's play!" : 'Save'), first ? null : h('button', { class: 'btn sec', onclick: () => modal.remove() }, 'Cancel'))));
+  // --- Same player on another phone ---
+  const codeBox = h('div', { class: 'pcode' });
+  const showMyCode = async () => {
+    codeBox.replaceChildren(h('p', { class: 'muted center' }, 'Getting your code…'));
+    try {
+      const code = await DB.playerCode(ME);
+      try { localStorage.setItem('fg_code_' + ME.id, code); } catch (e) { }
+      codeBox.replaceChildren(
+        h('div', { class: 'muted center' }, 'Your player code'),
+        h('div', { class: 'bigcode' }, code.slice(0, 3) + ' ' + code.slice(3)),
+        h('p', { class: 'muted center', style: { fontSize: '14px' } }, 'On the other phone, open Game Night, tap “I already have a player code”, and type this in. Keep it in the family — anyone with it can play as you.'));
+    } catch (e) { console.error(e); codeBox.replaceChildren(h('p', { class: 'center' }, 'Could not reach the server. Try again.')); }
+  };
+  const useCode = () => {
+    const inp = h('input', { class: 'tin', maxlength: 8, placeholder: 'ABC 123', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', style: { textAlign: 'center', fontSize: '24px', letterSpacing: '.15em', textTransform: 'uppercase' } });
+    const go = async () => {
+      const code = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length !== 6) return toast('Player codes have 6 letters and numbers');
+      let p = null;
+      try { p = await DB.playerByCode(code); } catch (e) { console.error(e); return toast('Could not reach the server'); }
+      if (!p || !p.id) return toast('No player with that code — check it and try again');
+      if (ME && ME.id !== p.id && !confirm(`Switch this phone to ${p.emoji} ${p.name}? ${ME.emoji} ${ME.name} stays on any other phone that uses their code.`)) return;
+      ME = { id: p.id, name: p.name, emoji: p.emoji }; saveMe();
+      try { localStorage.setItem('fg_code_' + ME.id, code); } catch (e) { }
+      modal.remove(); mineCache.clear(); onRoute();
+      toast(`Welcome back, ${ME.name}! ${ME.emoji}`);
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    codeBox.replaceChildren(h('div', { class: 'muted center' }, 'Type the player code from your other phone'), inp, h('div', { class: 'row c mt' }, h('button', { class: 'btn', onclick: go }, 'Use this code')));
+    setTimeout(() => inp.focus(), 50);
+  };
+  const other = first
+    ? h('div', { class: 'center mt' }, h('button', { class: 'linkbtn', onclick: useCode }, '📱 I already have a player code'))
+    : h('div', { class: 'mt' }, h('div', { class: 'muted', style: { fontSize: '13px', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: '6px' } }, 'Play on another phone'),
+        h('div', { class: 'row c' }, h('button', { class: 'btn sec sm', onclick: showMyCode }, '🔑 Show my player code'), h('button', { class: 'btn sec sm', onclick: useCode }, '📱 Enter a code')));
+  const modal = h('div', { class: 'modal' }, h('div', { class: 'panel' }, h('h2', null, first ? '👋 Who’s playing?' : 'Your profile'), h('p', { class: 'muted' }, first ? 'Pick a name and a buddy.' : 'Change your name or buddy.'), name, pick, h('div', { class: 'row' }, h('button', { class: 'btn', style: { flex: 1 }, onclick: save }, first ? "Let's play!" : 'Save'), first ? null : h('button', { class: 'btn sec', onclick: () => modal.remove() }, 'Cancel')), other, codeBox));
   document.querySelectorAll('.modal').forEach(m => m.remove());
   document.body.append(modal);
   if (first) setTimeout(() => name.focus(), 50);

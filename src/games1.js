@@ -36,21 +36,21 @@ function ckMoves(b, i, capsOnly) {
   return out;
 }
 const ckAny = (b, p) => range(64).some(i => b[i] && b[i].p === p && ckMoves(b, i).length);
-// All legal moves for player p. Jumps are required: if any piece can jump, only jumps are allowed.
+// All legal moves for player p. House rule: jumping is optional.
 function ckLegal(s, p) {
   const out = [];
   for (let i = 0; i < 64; i++) { if (!s.b[i] || s.b[i].p !== p) continue; if (s.chain != null && s.chain !== i) continue; for (const m of ckMoves(s.b, i, s.chain != null)) out.push({ from: i, to: m.to, cap: m.cap }); }
-  return out.some(m => m.cap != null) ? out.filter(m => m.cap != null) : out;
+  return out;
 }
 reg({
-  id: 'checkers', name: 'Checkers', emoji: '🔴', min: 2, max: 2, blurb: 'Jump pieces, get kinged, clear the board. If you can jump, you must!',
+  id: 'checkers', name: 'Checkers', emoji: '🔴', min: 2, max: 2, blurb: 'Jump pieces, get kinged, clear the board.',
   init: (n, p) => { const f = firstOf(2, p); const b = Array(64).fill(null); for (let i = 0; i < 64; i++) { const r = i >> 3, c = i & 7; if ((r + c) % 2) { if (r < 3) b[i] = { p: 1, k: false }; if (r > 4) b[i] = { p: 0, k: false }; } } return { b, turn: f, first: f, chain: null, last: null, quiet: 0, winners: null }; },
   score: (s, i) => s.b.filter(x => x && x.p === i).length + ' pcs',
   render(c) {
     const s = c.s, ui = c.ui, flip = c.me === 1;
     if (s.chain != null && c.my) ui.sel = s.chain;
     if (!c.my) ui.sel = null;
-    const legal = c.my ? ckLegal(s, c.me) : [], mustJump = legal.some(m => m.cap != null);
+    const legal = c.my ? ckLegal(s, c.me) : [];
     const tg = ui.sel != null ? legal.filter(m => m.from === ui.sel) : [];
     const tap = i => {
       if (!c.my) return;
@@ -62,16 +62,16 @@ reg({
       }
       if (s.chain != null) return;
       if (s.b[i] && s.b[i].p === c.me) {
-        if (!legal.some(m => m.from === i)) { if (mustJump) toast('You have a jump — you must take it!'); return; }
+        if (!legal.some(m => m.from === i)) return;
         ui.sel = i; render();
       }
     };
     c.el.append(grid(8, 8, (vr, vc) => {
       const r = flip ? 7 - vr : vr, col = flip ? 7 - vc : vc, i = r * 8 + col, p = s.b[i];
       const dk = (r + col) % 2 === 1;
-      return h('button', { class: 'cell ' + (dk ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : '') + (mustJump && ui.sel == null && legal.some(m => m.from === i) ? ' must' : ''), onclick: () => tap(i) }, p ? dot(SEAT[p.p], p.k ? '👑' : null) : null);
+      return h('button', { class: 'cell ' + (dk ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : ''), onclick: () => tap(i) }, p ? dot(SEAT[p.p], p.k ? '👑' : null) : null);
     }, 'checker'));
-    if (c.my) c.el2.append(h('p', { class: 'muted center' }, s.chain != null ? 'Jump again with the same piece.' : mustJump ? 'You have a jump — you must take it! (glowing pieces)' : 'Tap your piece, then tap where to move.'));
+    if (c.my) c.el2.append(h('p', { class: 'muted center' }, s.chain != null ? 'Jump again with the same piece.' : 'Tap your piece, then tap where to move.'));
   }
 });
 

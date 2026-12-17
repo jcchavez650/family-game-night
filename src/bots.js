@@ -64,7 +64,7 @@ G.gomoku.bot = (s, me, lv) => {
 };
 
 // ---- Checkers: material + one-reply lookahead ----
-G.checkers.moves = (s, me) => { const out = []; for (let i = 0; i < 64; i++) { if (!s.b[i] || s.b[i].p !== me) continue; if (s.chain != null && s.chain !== i) continue; for (const m of ckMoves(s.b, i, s.chain != null)) out.push({ from: i, to: m.to, cap: m.cap }); } return out; };
+G.checkers.moves = (s, me) => ckLegal(s, me);
 function ckVal(s, me) { if (s.winners) return s.winners.includes(me) ? 1e4 : -1e4; let v = 0; s.b.forEach((p, i) => { if (!p) return; const w = (p.k ? 1.7 : 1) + (p.k ? 0 : (p.p === 0 ? (7 - (i >> 3)) : (i >> 3)) * 0.04); v += p.p === me ? w : -w; }); return v; }
 function ckPlay(s, me, depthReply) { // returns best value for 'me' to move from s (follows chains)
   const ms = G.checkers.moves(s, me); if (!ms.length) return -1e4;

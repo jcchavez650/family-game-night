@@ -10,6 +10,16 @@ function lineLen(b, R, C, r, c) {
   }
   return best;
 }
+// The cells of the winning line through (r,c), or null if shorter than `need`.
+function winLine(b, R, C, r, c, need) {
+  const p = b[r * C + c];
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const cells = [r * C + c];
+    for (const sg of [1, -1]) { let rr = r + dr * sg, cc = c + dc * sg; while (rr >= 0 && rr < R && cc >= 0 && cc < C && b[rr * C + cc] === p) { cells.push(rr * C + cc); rr += dr * sg; cc += dc * sg; } }
+    if (cells.length >= need) return cells;
+  }
+  return null;
+}
 
 // ---------- 1. Checkers ----------
 function ckMoves(b, i, capsOnly) {
@@ -26,15 +36,22 @@ function ckMoves(b, i, capsOnly) {
   return out;
 }
 const ckAny = (b, p) => range(64).some(i => b[i] && b[i].p === p && ckMoves(b, i).length);
+// All legal moves for player p. Jumps are required: if any piece can jump, only jumps are allowed.
+function ckLegal(s, p) {
+  const out = [];
+  for (let i = 0; i < 64; i++) { if (!s.b[i] || s.b[i].p !== p) continue; if (s.chain != null && s.chain !== i) continue; for (const m of ckMoves(s.b, i, s.chain != null)) out.push({ from: i, to: m.to, cap: m.cap }); }
+  return out.some(m => m.cap != null) ? out.filter(m => m.cap != null) : out;
+}
 reg({
-  id: 'checkers', name: 'Checkers', emoji: '🔴', min: 2, max: 2, blurb: 'Jump pieces, get kinged, clear the board.',
-  init: (n, p) => { const f = firstOf(2, p); const b = Array(64).fill(null); for (let i = 0; i < 64; i++) { const r = i >> 3, c = i & 7; if ((r + c) % 2) { if (r < 3) b[i] = { p: 1, k: false }; if (r > 4) b[i] = { p: 0, k: false }; } } return { b, turn: f, first: f, chain: null, last: null, winners: null }; },
+  id: 'checkers', name: 'Checkers', emoji: '🔴', min: 2, max: 2, blurb: 'Jump pieces, get kinged, clear the board. If you can jump, you must!',
+  init: (n, p) => { const f = firstOf(2, p); const b = Array(64).fill(null); for (let i = 0; i < 64; i++) { const r = i >> 3, c = i & 7; if ((r + c) % 2) { if (r < 3) b[i] = { p: 1, k: false }; if (r > 4) b[i] = { p: 0, k: false }; } } return { b, turn: f, first: f, chain: null, last: null, quiet: 0, winners: null }; },
   score: (s, i) => s.b.filter(x => x && x.p === i).length + ' pcs',
   render(c) {
     const s = c.s, ui = c.ui, flip = c.me === 1;
     if (s.chain != null && c.my) ui.sel = s.chain;
     if (!c.my) ui.sel = null;
-    const tg = ui.sel != null && s.b[ui.sel] && s.b[ui.sel].p === c.me ? ckMoves(s.b, ui.sel, s.chain != null) : [];
+    const legal = c.my ? ckLegal(s, c.me) : [], mustJump = legal.some(m => m.cap != null);
+    const tg = ui.sel != null ? legal.filter(m => m.from === ui.sel) : [];
     const tap = i => {
       if (!c.my) return;
       const m = tg.find(m => m.to === i);
@@ -44,14 +61,17 @@ reg({
         return;
       }
       if (s.chain != null) return;
-      if (s.b[i] && s.b[i].p === c.me) { ui.sel = i; render(); }
+      if (s.b[i] && s.b[i].p === c.me) {
+        if (!legal.some(m => m.from === i)) { if (mustJump) toast('You have a jump — you must take it!'); return; }
+        ui.sel = i; render();
+      }
     };
     c.el.append(grid(8, 8, (vr, vc) => {
       const r = flip ? 7 - vr : vr, col = flip ? 7 - vc : vc, i = r * 8 + col, p = s.b[i];
       const dk = (r + col) % 2 === 1;
-      return h('button', { class: 'cell ' + (dk ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : ''), onclick: () => tap(i) }, p ? dot(SEAT[p.p], p.k ? '👑' : null) : null);
+      return h('button', { class: 'cell ' + (dk ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : '') + (mustJump && ui.sel == null && legal.some(m => m.from === i) ? ' must' : ''), onclick: () => tap(i) }, p ? dot(SEAT[p.p], p.k ? '👑' : null) : null);
     }, 'checker'));
-    if (c.my) c.el2.append(h('p', { class: 'muted center' }, s.chain != null ? 'Jump again with the same piece.' : 'Tap your piece, then tap where to move.'));
+    if (c.my) c.el2.append(h('p', { class: 'muted center' }, s.chain != null ? 'Jump again with the same piece.' : mustJump ? 'You have a jump — you must take it! (glowing pieces)' : 'Tap your piece, then tap where to move.'));
   }
 });
 
@@ -104,6 +124,15 @@ function chApply(s, m) {
   if (p[1] === 'K') { s.castle[col + 'K'] = false; s.castle[col + 'Q'] = false; }
   for (const [sq, key] of [[63, 'wK'], [56, 'wQ'], [7, 'bK'], [0, 'bQ']]) if (m.from === sq || m.to === sq) s.castle[key] = false;
 }
+// Draw rules: not enough pieces to checkmate, 50 moves each with no capture or pawn move, or the same position 3 times.
+function chInsufficient(b) {
+  const pcs = b.filter(Boolean).filter(p => p[1] !== 'K');
+  if (pcs.some(p => 'PQR'.includes(p[1]))) return false;
+  if (pcs.length <= 1) return true; // K v K, K+B v K, K+N v K
+  if (pcs.every(p => p[1] === 'B')) { const sq = b.map((p, i) => p && p[1] === 'B' ? ((i >> 3) + (i & 7)) % 2 : -1).filter(x => x >= 0); return sq.every(x => x === sq[0]); } // bishops all on one color
+  return false;
+}
+const chKey = (s, col) => s.b.map(p => p || '.').join('') + col + Object.values(s.castle).map(Number).join('') + (s.ep ?? '');
 function chLegal(s, col) {
   const out = [], opp = col === 'w' ? 'b' : 'w';
   for (let sq = 0; sq < 64; sq++) {
@@ -131,10 +160,17 @@ reg({
         c.act(s => {
           if (s.winners || s.turn !== c.me) return false;
           const L = chLegal(s, myCol), mv = L.find(x => x.from === m.from && x.to === m.to); if (!mv) return false;
+          const quietMove = s.b[mv.from][1] !== 'P' && !s.b[mv.to] && !mv.ep;
           chApply(s, mv); s.last = [mv.from, mv.to];
+          s.hm = quietMove ? (s.hm || 0) + 1 : 0;
           const o = 1 - c.me, oc = colOf(o);
+          s.rep = s.rep || {}; const key = chKey(s, oc); s.rep[key] = (s.rep[key] || 0) + 1;
+          if (!quietMove) s.rep = { [key]: 1 }; // positions before a capture/pawn move can't come back
           const inCheck = chAttacked(s.b, s.b.indexOf(oc + 'K'), myCol);
-          if (!chLegal(s, oc).length) { s.winners = inCheck ? [c.me] : []; s.msg = inCheck ? 'Checkmate!' : 'Stalemate — no legal moves.'; }
+          if (!chLegal(s, oc).length) { s.winners = inCheck ? [c.me] : []; s.msg = inCheck ? 'Checkmate!' : 'Stalemate — no legal moves. It\'s a draw! 🤝'; }
+          else if (chInsufficient(s.b)) { s.winners = []; s.msg = 'Not enough pieces left to checkmate — it\'s a draw! 🤝'; }
+          else if (s.hm >= 100) { s.winners = []; s.msg = '50 moves with no capture or pawn move — it\'s a draw! 🤝'; }
+          else if (s.rep[key] >= 3) { s.winners = []; s.msg = 'Same position three times — it\'s a draw! 🤝'; }
           else { s.turn = o; s.check = inCheck; s.msg = inCheck ? 'Check!' : null; }
         });
         return;
@@ -246,7 +282,7 @@ reg({
   render(c) {
     const s = c.s;
     const drop = col => c.act(s => G.c4.move(s, c.me, col, c.nm));
-    c.el.append(grid(6, 7, (r, col) => { const v = s.b[r * 7 + col]; return h('button', { class: 'cell' + (s.last === r * 7 + col ? ' last' : ''), onclick: () => c.my && drop(col) }, v == null ? h('div', { class: 'hole' }) : dot(v === 0 ? '#ff3b30' : '#ffcc00')); }, 'blue'));
+    c.el.append(grid(6, 7, (r, col) => { const v = s.b[r * 7 + col]; return h('button', { class: 'cell' + (s.last === r * 7 + col ? ' last' : '') + (s.line && s.line.includes(r * 7 + col) ? ' win' : ''), onclick: () => c.my && drop(col) }, v == null ? h('div', { class: 'hole' }) : dot(v === 0 ? '#ff3b30' : '#ffcc00')); }, 'blue'));
     if (c.my) c.el2.append(h('p', { class: 'muted center' }, 'Tap a column to drop your disc.'));
   }
 });
@@ -260,7 +296,7 @@ reg({
     const s = c.s;
     c.el.append(grid(3, 3, (r, col) => {
       const i = r * 3 + col, v = s.b[i];
-      return h('button', { class: 'cell big', onclick: () => c.my && v == null && c.act(s => G.ttt.move(s, c.me, i, c.nm)) },
+      return h('button', { class: 'cell big' + (s.line && s.line.includes(i) ? ' win' : ''), onclick: () => c.my && v == null && c.act(s => G.ttt.move(s, c.me, i, c.nm)) },
         v == null ? '' : h('span', { style: { color: SEAT[v] } }, v === s.first ? '✕' : '◯'));
     }, 'ttt'));
   }
@@ -337,7 +373,7 @@ reg({
     const s = c.s;
     c.el.append(grid(13, 13, (r, col) => {
       const i = r * 13 + col, v = s.b[i];
-      return h('button', { class: 'cell' + (s.last === i ? ' last' : ''), onclick: () => c.my && v == null && c.act(s => G.gomoku.move(s, c.me, i, c.nm)) }, v != null ? dot(SEAT[v]) : null);
+      return h('button', { class: 'cell' + (s.last === i ? ' last' : '') + (s.line && s.line.includes(i) ? ' win' : ''), onclick: () => c.my && v == null && c.act(s => G.gomoku.move(s, c.me, i, c.nm)) }, v != null ? dot(SEAT[v]) : null);
     }, 'gomoku'));
   }
 });

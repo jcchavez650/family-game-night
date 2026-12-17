@@ -80,7 +80,10 @@ reg({
     const s = c.s;
     if (s.last) {
       const [a, b] = s.last.picks;
-      c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, 'Last round'), h('div', { style: { fontSize: '50px' } }, h('span', { title: c.nm(0) }, RPS[a]), ' vs ', h('span', null, RPS[b])),
+      c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, 'Last round'), h('div', { class: 'row c', style: { gap: '18px', alignItems: 'flex-end' } },
+          h('div', { class: 'center' }, h('div', { style: { fontSize: '50px' } }, RPS[a]), h('div', { class: 'muted' }, c.players[0].emoji, ' ', c.nm(0))),
+          h('div', { style: { fontSize: '20px', paddingBottom: '28px' } }, 'vs'),
+          h('div', { class: 'center' }, h('div', { style: { fontSize: '50px' } }, RPS[b]), h('div', { class: 'muted' }, c.players[1].emoji, ' ', c.nm(1)))),
         h('b', null, s.last.r < 0 ? 'Tie!' : `${c.nm(s.last.r)} wins the round (${RPSN[s.last.picks[s.last.r]]})`)));
     }
     if (s.winners) return;
@@ -455,9 +458,15 @@ reg({
     if (c.my) picker('Your guess', p => c.act(s => {
       if (s.winners || s.turn !== me || s.phase !== 'play') return false;
       const [b, w] = cbScore(p, s.code[1 - me]); s.guesses[me].push({ g: p, b, w });
-      if (b === 4) { s.winners = [me]; s.msg = `${c.nm(me)} cracked the code! 🔓`; }
+      const o = 1 - me;
+      if (s.cracked != null) { // last chance to tie after the other player cracked it
+        if (b === 4) { s.winners = []; s.msg = `${c.nm(me)} cracked it too — it's a tie! 🤝`; }
+        else { s.winners = [s.cracked]; s.msg = `${c.nm(s.cracked)} wins — they cracked the code first! 🔓`; }
+      }
+      else if (b === 4 && s.guesses[me].length > s.guesses[o].length) { s.cracked = me; s.turn = o; s.msg = `${c.nm(me)} cracked the code! ${c.nm(o)} gets one last try to tie…`; }
+      else if (b === 4) { s.winners = [me]; s.msg = `${c.nm(me)} cracked the code! 🔓`; }
       else if (s.guesses[0].length >= 10 && s.guesses[1].length >= 10) { s.winners = []; s.msg = 'Nobody cracked it!'; }
-      else s.turn = 1 - me;
+      else s.turn = o;
     }));
   }
 });

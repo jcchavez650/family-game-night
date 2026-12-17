@@ -254,6 +254,11 @@ table.sc th{color:var(--dim);font-size:12px}
 
 .linkbtn{background:none;border:0;font:inherit;font-size:15px;padding:12px 16px;color:var(--blue,#007aff);cursor:pointer}
 .linkbtn.danger{color:#ff3b30}
+
+/* polish pass */
+.cell.win{animation:winpulse 1s ease-in-out infinite alternate;box-shadow:inset 0 0 0 3px #34c759,0 0 10px #34c759aa;z-index:1}
+@keyframes winpulse{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+.cell.must{box-shadow:inset 0 0 0 3px #ff9500;animation:winpulse .8s ease-in-out infinite alternate}
 </style>
 </head>
 <body>
@@ -640,6 +645,16 @@ function lineLen(b, R, C, r, c) {
   }
   return best;
 }
+// The cells of the winning line through (r,c), or null if shorter than `need`.
+function winLine(b, R, C, r, c, need) {
+  const p = b[r * C + c];
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const cells = [r * C + c];
+    for (const sg of [1, -1]) { let rr = r + dr * sg, cc = c + dc * sg; while (rr >= 0 && rr < R && cc >= 0 && cc < C && b[rr * C + cc] === p) { cells.push(rr * C + cc); rr += dr * sg; cc += dc * sg; } }
+    if (cells.length >= need) return cells;
+  }
+  return null;
+}
 
 // ---------- 1. Checkers ----------
 function ckMoves(b, i, capsOnly) {
@@ -656,15 +671,22 @@ function ckMoves(b, i, capsOnly) {
   return out;
 }
 const ckAny = (b, p) => range(64).some(i => b[i] && b[i].p === p && ckMoves(b, i).length);
+// All legal moves for player p. Jumps are required: if any piece can jump, only jumps are allowed.
+function ckLegal(s, p) {
+  const out = [];
+  for (let i = 0; i < 64; i++) { if (!s.b[i] || s.b[i].p !== p) continue; if (s.chain != null && s.chain !== i) continue; for (const m of ckMoves(s.b, i, s.chain != null)) out.push({ from: i, to: m.to, cap: m.cap }); }
+  return out.some(m => m.cap != null) ? out.filter(m => m.cap != null) : out;
+}
 reg({
-  id: 'checkers', name: 'Checkers', emoji: '🔴', min: 2, max: 2, blurb: 'Jump pieces, get kinged, clear the board.',
-  init: (n, p) => { const f = firstOf(2, p); const b = Array(64).fill(null); for (let i = 0; i < 64; i++) { const r = i >> 3, c = i & 7; if ((r + c) % 2) { if (r < 3) b[i] = { p: 1, k: false }; if (r > 4) b[i] = { p: 0, k: false }; } } return { b, turn: f, first: f, chain: null, last: null, winners: null }; },
+  id: 'checkers', name: 'Checkers', emoji: '🔴', min: 2, max: 2, blurb: 'Jump pieces, get kinged, clear the board. If you can jump, you must!',
+  init: (n, p) => { const f = firstOf(2, p); const b = Array(64).fill(null); for (let i = 0; i < 64; i++) { const r = i >> 3, c = i & 7; if ((r + c) % 2) { if (r < 3) b[i] = { p: 1, k: false }; if (r > 4) b[i] = { p: 0, k: false }; } } return { b, turn: f, first: f, chain: null, last: null, quiet: 0, winners: null }; },
   score: (s, i) => s.b.filter(x => x && x.p === i).length + ' pcs',
   render(c) {
     const s = c.s, ui = c.ui, flip = c.me === 1;
     if (s.chain != null && c.my) ui.sel = s.chain;
     if (!c.my) ui.sel = null;
-    const tg = ui.sel != null && s.b[ui.sel] && s.b[ui.sel].p === c.me ? ckMoves(s.b, ui.sel, s.chain != null) : [];
+    const legal = c.my ? ckLegal(s, c.me) : [], mustJump = legal.some(m => m.cap != null);
+    const tg = ui.sel != null ? legal.filter(m => m.from === ui.sel) : [];
     const tap = i => {
       if (!c.my) return;
       const m = tg.find(m => m.to === i);
@@ -674,14 +696,17 @@ reg({
         return;
       }
       if (s.chain != null) return;
-      if (s.b[i] && s.b[i].p === c.me) { ui.sel = i; render(); }
+      if (s.b[i] && s.b[i].p === c.me) {
+        if (!legal.some(m => m.from === i)) { if (mustJump) toast('You have a jump — you must take it!'); return; }
+        ui.sel = i; render();
+      }
     };
     c.el.append(grid(8, 8, (vr, vc) => {
       const r = flip ? 7 - vr : vr, col = flip ? 7 - vc : vc, i = r * 8 + col, p = s.b[i];
       const dk = (r + col) % 2 === 1;
-      return h('button', { class: 'cell ' + (dk ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : ''), onclick: () => tap(i) }, p ? dot(SEAT[p.p], p.k ? '👑' : null) : null);
+      return h('button', { class: 'cell ' + (dk ? 'dk' : 'lt') + (ui.sel === i ? ' sel' : '') + (tg.some(m => m.to === i) ? ' tgt' : '') + (s.last && s.last.includes(i) ? ' lastmv' : '') + (mustJump && ui.sel == null && legal.some(m => m.from === i) ? ' must' : ''), onclick: () => tap(i) }, p ? dot(SEAT[p.p], p.k ? '👑' : null) : null);
     }, 'checker'));
-    if (c.my) c.el2.append(h('p', { class: 'muted center' }, s.chain != null ? 'Jump again with the same piece.' : 'Tap your piece, then tap where to move.'));
+    if (c.my) c.el2.append(h('p', { class: 'muted center' }, s.chain != null ? 'Jump again with the same piece.' : mustJump ? 'You have a jump — you must take it! (glowing pieces)' : 'Tap your piece, then tap where to move.'));
   }
 });
 
@@ -734,6 +759,15 @@ function chApply(s, m) {
   if (p[1] === 'K') { s.castle[col + 'K'] = false; s.castle[col + 'Q'] = false; }
   for (const [sq, key] of [[63, 'wK'], [56, 'wQ'], [7, 'bK'], [0, 'bQ']]) if (m.from === sq || m.to === sq) s.castle[key] = false;
 }
+// Draw rules: not enough pieces to checkmate, 50 moves each with no capture or pawn move, or the same position 3 times.
+function chInsufficient(b) {
+  const pcs = b.filter(Boolean).filter(p => p[1] !== 'K');
+  if (pcs.some(p => 'PQR'.includes(p[1]))) return false;
+  if (pcs.length <= 1) return true; // K v K, K+B v K, K+N v K
+  if (pcs.every(p => p[1] === 'B')) { const sq = b.map((p, i) => p && p[1] === 'B' ? ((i >> 3) + (i & 7)) % 2 : -1).filter(x => x >= 0); return sq.every(x => x === sq[0]); } // bishops all on one color
+  return false;
+}
+const chKey = (s, col) => s.b.map(p => p || '.').join('') + col + Object.values(s.castle).map(Number).join('') + (s.ep ?? '');
 function chLegal(s, col) {
   const out = [], opp = col === 'w' ? 'b' : 'w';
   for (let sq = 0; sq < 64; sq++) {
@@ -761,10 +795,17 @@ reg({
         c.act(s => {
           if (s.winners || s.turn !== c.me) return false;
           const L = chLegal(s, myCol), mv = L.find(x => x.from === m.from && x.to === m.to); if (!mv) return false;
+          const quietMove = s.b[mv.from][1] !== 'P' && !s.b[mv.to] && !mv.ep;
           chApply(s, mv); s.last = [mv.from, mv.to];
+          s.hm = quietMove ? (s.hm || 0) + 1 : 0;
           const o = 1 - c.me, oc = colOf(o);
+          s.rep = s.rep || {}; const key = chKey(s, oc); s.rep[key] = (s.rep[key] || 0) + 1;
+          if (!quietMove) s.rep = { [key]: 1 }; // positions before a capture/pawn move can't come back
           const inCheck = chAttacked(s.b, s.b.indexOf(oc + 'K'), myCol);
-          if (!chLegal(s, oc).length) { s.winners = inCheck ? [c.me] : []; s.msg = inCheck ? 'Checkmate!' : 'Stalemate — no legal moves.'; }
+          if (!chLegal(s, oc).length) { s.winners = inCheck ? [c.me] : []; s.msg = inCheck ? 'Checkmate!' : 'Stalemate — no legal moves. It\'s a draw! 🤝'; }
+          else if (chInsufficient(s.b)) { s.winners = []; s.msg = 'Not enough pieces left to checkmate — it\'s a draw! 🤝'; }
+          else if (s.hm >= 100) { s.winners = []; s.msg = '50 moves with no capture or pawn move — it\'s a draw! 🤝'; }
+          else if (s.rep[key] >= 3) { s.winners = []; s.msg = 'Same position three times — it\'s a draw! 🤝'; }
           else { s.turn = o; s.check = inCheck; s.msg = inCheck ? 'Check!' : null; }
         });
         return;
@@ -876,7 +917,7 @@ reg({
   render(c) {
     const s = c.s;
     const drop = col => c.act(s => G.c4.move(s, c.me, col, c.nm));
-    c.el.append(grid(6, 7, (r, col) => { const v = s.b[r * 7 + col]; return h('button', { class: 'cell' + (s.last === r * 7 + col ? ' last' : ''), onclick: () => c.my && drop(col) }, v == null ? h('div', { class: 'hole' }) : dot(v === 0 ? '#ff3b30' : '#ffcc00')); }, 'blue'));
+    c.el.append(grid(6, 7, (r, col) => { const v = s.b[r * 7 + col]; return h('button', { class: 'cell' + (s.last === r * 7 + col ? ' last' : '') + (s.line && s.line.includes(r * 7 + col) ? ' win' : ''), onclick: () => c.my && drop(col) }, v == null ? h('div', { class: 'hole' }) : dot(v === 0 ? '#ff3b30' : '#ffcc00')); }, 'blue'));
     if (c.my) c.el2.append(h('p', { class: 'muted center' }, 'Tap a column to drop your disc.'));
   }
 });
@@ -890,7 +931,7 @@ reg({
     const s = c.s;
     c.el.append(grid(3, 3, (r, col) => {
       const i = r * 3 + col, v = s.b[i];
-      return h('button', { class: 'cell big', onclick: () => c.my && v == null && c.act(s => G.ttt.move(s, c.me, i, c.nm)) },
+      return h('button', { class: 'cell big' + (s.line && s.line.includes(i) ? ' win' : ''), onclick: () => c.my && v == null && c.act(s => G.ttt.move(s, c.me, i, c.nm)) },
         v == null ? '' : h('span', { style: { color: SEAT[v] } }, v === s.first ? '✕' : '◯'));
     }, 'ttt'));
   }
@@ -967,7 +1008,7 @@ reg({
     const s = c.s;
     c.el.append(grid(13, 13, (r, col) => {
       const i = r * 13 + col, v = s.b[i];
-      return h('button', { class: 'cell' + (s.last === i ? ' last' : ''), onclick: () => c.my && v == null && c.act(s => G.gomoku.move(s, c.me, i, c.nm)) }, v != null ? dot(SEAT[v]) : null);
+      return h('button', { class: 'cell' + (s.last === i ? ' last' : '') + (s.line && s.line.includes(i) ? ' win' : ''), onclick: () => c.my && v == null && c.act(s => G.gomoku.move(s, c.me, i, c.nm)) }, v != null ? dot(SEAT[v]) : null);
     }, 'gomoku'));
   }
 });
@@ -1054,7 +1095,10 @@ reg({
     const s = c.s;
     if (s.last) {
       const [a, b] = s.last.picks;
-      c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, 'Last round'), h('div', { style: { fontSize: '50px' } }, h('span', { title: c.nm(0) }, RPS[a]), ' vs ', h('span', null, RPS[b])),
+      c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, 'Last round'), h('div', { class: 'row c', style: { gap: '18px', alignItems: 'flex-end' } },
+          h('div', { class: 'center' }, h('div', { style: { fontSize: '50px' } }, RPS[a]), h('div', { class: 'muted' }, c.players[0].emoji, ' ', c.nm(0))),
+          h('div', { style: { fontSize: '20px', paddingBottom: '28px' } }, 'vs'),
+          h('div', { class: 'center' }, h('div', { style: { fontSize: '50px' } }, RPS[b]), h('div', { class: 'muted' }, c.players[1].emoji, ' ', c.nm(1)))),
         h('b', null, s.last.r < 0 ? 'Tie!' : `${c.nm(s.last.r)} wins the round (${RPSN[s.last.picks[s.last.r]]})`)));
     }
     if (s.winners) return;
@@ -1429,9 +1473,15 @@ reg({
     if (c.my) picker('Your guess', p => c.act(s => {
       if (s.winners || s.turn !== me || s.phase !== 'play') return false;
       const [b, w] = cbScore(p, s.code[1 - me]); s.guesses[me].push({ g: p, b, w });
-      if (b === 4) { s.winners = [me]; s.msg = `${c.nm(me)} cracked the code! 🔓`; }
+      const o = 1 - me;
+      if (s.cracked != null) { // last chance to tie after the other player cracked it
+        if (b === 4) { s.winners = []; s.msg = `${c.nm(me)} cracked it too — it's a tie! 🤝`; }
+        else { s.winners = [s.cracked]; s.msg = `${c.nm(s.cracked)} wins — they cracked the code first! 🔓`; }
+      }
+      else if (b === 4 && s.guesses[me].length > s.guesses[o].length) { s.cracked = me; s.turn = o; s.msg = `${c.nm(me)} cracked the code! ${c.nm(o)} gets one last try to tie…`; }
+      else if (b === 4) { s.winners = [me]; s.msg = `${c.nm(me)} cracked the code! 🔓`; }
       else if (s.guesses[0].length >= 10 && s.guesses[1].length >= 10) { s.winners = []; s.msg = 'Nobody cracked it!'; }
-      else s.turn = 1 - me;
+      else s.turn = o;
     }));
   }
 });
@@ -1441,22 +1491,25 @@ G.checkers.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s
           if (s.winners || s.turn !== c.me) return false;
           const pc = s.b[from]; if (!pc || pc.p !== c.me) return false;
           if (s.chain != null && s.chain !== from) return false;
-          const mv = ckMoves(s.b, from, s.chain != null).find(x => x.to === m.to); if (!mv) return false;
+          const mv = ckLegal(s, c.me).find(x => x.from === from && x.to === m.to); if (!mv) return false;
           s.b[mv.to] = pc; s.b[from] = null; if (mv.cap != null) s.b[mv.cap] = null;
           const tr = mv.to >> 3; let crowned = false;
           if (!pc.k && ((c.me === 0 && tr === 0) || (c.me === 1 && tr === 7))) { pc.k = true; crowned = true; }
           s.last = [from, mv.to]; s.msg = null;
           if (mv.cap != null && !crowned && ckMoves(s.b, mv.to, true).length) { s.chain = mv.to; s.msg = 'Keep jumping!'; return; }
+          s.quiet = (mv.cap != null || !pc.k || crowned) ? 0 : (s.quiet || 0) + 1;
           s.chain = null; const o = 1 - c.me;
-          if (!ckAny(s.b, o)) s.winners = [c.me]; else s.turn = o;
+          if (!ckAny(s.b, o)) s.winners = [c.me];
+          else if (s.quiet >= 40) { s.winners = []; s.msg = 'Only kings moving for 40 turns with no jumps — it\'s a draw! 🤝'; }
+          else s.turn = o;
         };
 G.c4.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const col = MV;
       if (s.winners || s.turn !== c.me) return false;
       let r = 5; while (r >= 0 && s.b[r * 7 + col] != null) r--; if (r < 0) return false;
       s.b[r * 7 + col] = c.me; s.last = r * 7 + col;
-      if (lineLen(s.b, 6, 7, r, col) >= 4) s.winners = [c.me]; else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me;
+      const ln = winLine(s.b, 6, 7, r, col, 4); if (ln) { s.winners = [c.me]; s.line = ln; } else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me;
     };
-G.ttt.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV; if (s.winners || s.turn !== c.me || s.b[i] != null) return false; s.b[i] = c.me; if (TTT_L.some(l => l.every(k => s.b[k] === c.me))) s.winners = [c.me]; else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me; };
+G.ttt.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV; if (s.winners || s.turn !== c.me || s.b[i] != null) return false; s.b[i] = c.me; const tl = TTT_L.find(l => l.every(k => s.b[k] === c.me)); if (tl) { s.winners = [c.me]; s.line = tl; } else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me; };
 G.dots.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const N = s.N, kind = MV.kind, idx = MV.idx;
       if (s.winners || s.turn !== c.me || s[kind][idx] != null) return false;
       s[kind][idx] = c.me; let got = 0;
@@ -1486,7 +1539,7 @@ G.mancala.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.
       if (!a || !b) { s.p[6] += a; s.p[13] += b; for (let x = 0; x < 6; x++) { s.p[x] = 0; s.p[7 + x] = 0; } s.winners = s.p[6] === s.p[13] ? [] : [s.p[6] > s.p[13] ? 0 : 1]; return; }
       if (k === store) s.msg = (s.msg ? s.msg + ' ' : '') + 'Last stone in the store — go again!'; else s.turn = 1 - c.me;
     };
-G.gomoku.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV, r = Math.floor(MV / 13), col = MV % 13; if (s.winners || s.turn !== c.me || s.b[i] != null) return false; s.b[i] = c.me; s.last = i; if (lineLen(s.b, 13, 13, r, col) >= 5) s.winners = [c.me]; else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me; };
+G.gomoku.move = function (s, me, MV, nm) { const c = { me, nm, n: (s.score ? s.score.length : 2) }; const i = MV, r = Math.floor(MV / 13), col = MV % 13; if (s.winners || s.turn !== c.me || s.b[i] != null) return false; s.b[i] = c.me; s.last = i; const gl = winLine(s.b, 13, 13, r, col, 5); if (gl) { s.winners = [c.me]; s.line = gl; } else if (s.b.every(x => x != null)) s.winners = []; else s.turn = 1 - c.me; };
 
 // ================= Computer opponents =================
 // Each game with a bot gets: G.x.moves(s, me) -> legal move list, G.x.bot(s, me, level) -> chosen move.
@@ -1554,7 +1607,7 @@ G.gomoku.bot = (s, me, lv) => {
 };
 
 // ---- Checkers: material + one-reply lookahead ----
-G.checkers.moves = (s, me) => { const out = []; for (let i = 0; i < 64; i++) { if (!s.b[i] || s.b[i].p !== me) continue; if (s.chain != null && s.chain !== i) continue; for (const m of ckMoves(s.b, i, s.chain != null)) out.push({ from: i, to: m.to, cap: m.cap }); } return out; };
+G.checkers.moves = (s, me) => ckLegal(s, me);
 function ckVal(s, me) { if (s.winners) return s.winners.includes(me) ? 1e4 : -1e4; let v = 0; s.b.forEach((p, i) => { if (!p) return; const w = (p.k ? 1.7 : 1) + (p.k ? 0 : (p.p === 0 ? (7 - (i >> 3)) : (i >> 3)) * 0.04); v += p.p === me ? w : -w; }); return v; }
 function ckPlay(s, me, depthReply) { // returns best value for 'me' to move from s (follows chains)
   const ms = G.checkers.moves(s, me); if (!ms.length) return -1e4;

@@ -52,6 +52,7 @@ const DB = (() => {
       results: async () => clone(results),
       addResult: async r => { results.unshift({ ...r, created_at: new Date().toISOString() }); },
       subscribe: f => subs.push(f),
+      deleteRoom: async (code, pid) => { const r = rooms.get(code); if (!r || !r.players.some(p => p.id === pid)) return false; rooms.delete(code); setTimeout(() => subs.forEach(f => f({ code, _deleted: true })), 5); return true; },
       saveSub: async () => { }, notify: async b => { (window.FG_NOTIFS = window.FG_NOTIFS || []).push(b); },
       msgs: async room => clone(msgs.filter(m => m.room === room)),
       sendMsg: async m => { const r = { ...clone(m), id: msgs.length + 1, created_at: new Date().toISOString() }; msgs.push(r); setTimeout(() => msubs.forEach(f => f(clone(r))), 5); },
@@ -71,7 +72,8 @@ const DB = (() => {
     msgs: async room => { const { data, error } = await sb.from('fg_messages').select('*').eq('room', room).order('created_at', { ascending: false }).limit(40); if (error) throw error; return (data || []).reverse(); },
     sendMsg: async m => { const { error } = await sb.from('fg_messages').insert(m); if (error) throw error; },
     subscribeMsgs: f => { sb.channel('fg_msgs_all').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'fg_messages' }, p => { if (p.new) f(p.new); }).subscribe(); },
-    subscribe: f => { sb.channel('fg_rooms_all').on('postgres_changes', { event: '*', schema: 'public', table: 'fg_rooms' }, p => { if (p.new && p.new.code) f(p.new); }).subscribe(); },
+    subscribe: f => { sb.channel('fg_rooms_all').on('postgres_changes', { event: '*', schema: 'public', table: 'fg_rooms' }, p => { if (p.eventType === 'DELETE') { if (p.old && p.old.code) f({ code: p.old.code, _deleted: true }); } else if (p.new && p.new.code) f(p.new); }).subscribe(); },
+    deleteRoom: async (code, pid) => { const { data, error } = await sb.rpc('fg_delete_room', { p_code: code, p_player: pid }); if (error) throw error; return !!data; },
   };
 })();
 
@@ -158,6 +160,7 @@ function updateTitle() {
 }
 
 DB.subscribe(row => {
+  if (row._deleted) { onRoomDeleted(row.code); return; }
   if (ME && row.players && row.players.some(p => p.id === ME.id)) { mineCache.set(row.code, row); checkAlert(row); }
   if (cur && row.code === cur.code && row.version >= cur.version) { const prev = cur; cur = row; if (route().name === 'room') { render(); if (row.version > prev.version) onRoomChanged(prev, row, false); } }
   else if (route().name === 'home' && mineCache.has(row.code)) render();
@@ -266,7 +269,7 @@ function renderProfile(app, first) {
 function renderRoom(app) {
   const row = cur;
   if (!row) { app.innerHTML = ''; app.append(topbar('Loading…', backBtn())); return; }
-  if (row.missing) { app.innerHTML = ''; app.append(topbar('Not found', backBtn()), h('div', { class: 'panel center' }, h('p', null, `No game with code ${row.code}.`), h('button', { class: 'btn', onclick: () => location.hash = '#/' }, 'Back home'))); return; }
+  if (row.missing) { app.innerHTML = ''; app.append(topbar('Not found', backBtn()), h('div', { class: 'panel center' }, h('p', null, row.deleted ? 'This game was deleted.' : `No game with code ${row.code}.`), h('button', { class: 'btn', onclick: () => location.hash = '#/' }, 'Back home'))); return; }
   const def = G[row.game];
   let shell = app.querySelector('.room');
   if (!shell || shell.dataset.code !== row.code) {
@@ -310,7 +313,21 @@ function renderRoom(app) {
       me >= 0 ? h('button', { class: 'btn', onclick: () => mutate(row.code, r => { if (!r.state.winners) return false; r.state = def.init(r.players.length, r.state, r.players); r.state._g = (s._g || 0) + 1; r.status = 'playing'; }) }, '🔁 Play again') : null,
       h('button', { class: 'btn sec', onclick: () => location.hash = '#/' }, 'Home'))));
   }
+  if (me >= 0) foot.append(deleteBtn(row));
 }
+function onRoomDeleted(code) {
+  mineCache.delete(code); lastNeeds.delete(code); updateTitle();
+  if (cur && cur.code === code) { cur = { code, missing: true, deleted: true }; if (route().name === 'room') render(); }
+  else if (route().name === 'home') render();
+}
+async function deleteGame(row) {
+  if (!confirm(`Delete this ${G[row.game].name} game for everyone? This can't be undone. Scores already earned are kept.`)) return;
+  let ok = false;
+  try { ok = await DB.deleteRoom(row.code, ME.id); } catch (e) { console.error(e); toast('Could not reach the server'); return; }
+  if (!ok) return toast('Only players in this game can delete it');
+  onRoomDeleted(row.code); toast('Game deleted'); location.hash = '#/';
+}
+function deleteBtn(row) { return h('div', { class: 'center mt' }, h('button', { class: 'linkbtn danger', onclick: () => deleteGame(row) }, '🗑️ Delete game')); }
 function backBtn() { return h('button', { class: 'navbtn', onclick: () => location.hash = '#/' }, h('span', { class: 'chev' }, '‹'), 'Games'); }
 function share(row) {
   const url = location.origin + location.pathname + '#/r/' + row.code;
@@ -335,6 +352,7 @@ function renderLobby(row, def, el, me) {
     if (me === 0 && row.players.length >= def.min && row.players.length < def.max) st.append(h('button', { class: 'btn good', onclick: () => mutate(row.code, r => { if (r.status !== 'lobby' || r.players.length < def.min) return false; startGame(r); }) }, `Start with ${row.players.length} players`));
   }
   el.append(st);
+  if (me >= 0) el.append(deleteBtn(row));
 }
 
 async function loadScores() {

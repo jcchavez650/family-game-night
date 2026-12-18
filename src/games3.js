@@ -171,3 +171,153 @@ function hcPond(f, code, rid, me) {
   };
   requestAnimationFrame(frame);
 }
+
+// ---------- 22. Tumble Tower (stack-and-pull, turn-based) ----------
+// Tower = levels of 3 slots (1 = block there). On your turn pick a block below the top, then slide it out
+// with your finger while the wobble meter rises. Knock the tower over and you lose; everyone else wins.
+const TT_LEVELS = 18;
+const ttCount = row => row[0] + row[1] + row[2];
+function ttMaxPick(lv) { const top = lv.length - 1; return ttCount(lv[top]) === 3 ? top - 1 : top - 2; }
+// How risky pulling this block is (0..0.95), or null if it can't be picked.
+function ttRisk(lv, l, k) {
+  const row = lv[l]; if (!row || !row[k] || l > ttMaxPick(lv)) return null;
+  const cnt = ttCount(row); if (cnt <= 1) return null; // last block in a level would drop everything
+  let r;
+  if (cnt === 3) r = k === 1 ? 0.04 : 0.07; // full level: middle is easiest
+  else { const after = row.slice(); after[k] = 0; r = after[1] ? 0.12 : 0.55; } // only the middle left is OK; only a side left is very wobbly
+  r += lv.filter((x, i) => i !== l && ttCount(x) < 3).length * 0.008; // every weakened level makes it shakier
+  if (l < lv.length * 0.3) r += 0.02; // bottom blocks carry more weight
+  r += Math.max(0, lv.length - TT_LEVELS) * 0.006; // taller = shakier
+  return Math.min(0.95, Math.round(r * 1000) / 1000);
+}
+const ttRiskWord = r => r < 0.08 ? ['Easy', '#34c759'] : r < 0.2 ? ['Tricky', '#ff9500'] : ['Super risky!', '#ff3b30'];
+
+reg({
+  id: 'tower', name: 'Tumble Tower', emoji: '🧱', min: 2, max: 4, blurb: 'Slide blocks out slowly. Don’t knock it over!',
+  init: (n, p) => { const f = firstOf(n, p); return { n, lv: range(TT_LEVELS).map(() => [1, 1, 1]), turn: f, first: f, last: null, moves: 0, fell: null, winners: null }; },
+  needs: (s, i) => !s.winners && i === s.turn,
+  score: (s, i) => s.fell === i ? '💥' : '',
+  move(s, me, mv, nm) {
+    if (s.winners || me !== s.turn || !mv) return false;
+    const r = ttRisk(s.lv, mv.l, mv.k); if (r == null) return false;
+    if (!mv.ok) { s.fell = me; s.last = { l: mv.l, k: mv.k }; s.winners = range(s.n).filter(i => i !== me); s.msg = `💥 CRASH! ${nm(me)} knocked the tower over!`; return; }
+    s.lv[mv.l][mv.k] = 0;
+    const top = s.lv[s.lv.length - 1];
+    if (ttCount(top) === 3) s.lv.push([1, 0, 0]); else top[top.indexOf(0)] = 1;
+    s.last = { l: mv.l, k: mv.k }; s.moves++;
+    s.msg = `${nm(me)} pulled a block from level ${mv.l + 1}. Tower is ${s.lv.length} levels tall!`;
+    s.turn = (me + 1) % s.n;
+  },
+  bot(s, i, lv) {
+    const opts = []; s.lv.forEach((row, l) => [0, 1, 2].forEach(k => { const r = ttRisk(s.lv, l, k); if (r != null) opts.push({ l, k, r }); }));
+    if (!opts.length) return null;
+    opts.sort((a, b) => a.r - b.r);
+    const pick = lv === 'smart' ? opts[rand(Math.min(3, opts.length))] : opts[rand(Math.max(1, Math.ceil(opts.length * 0.6)))];
+    const pFall = lv === 'smart' ? pick.r * 0.6 : Math.min(0.95, pick.r * 1.1 + 0.01);
+    return { l: pick.l, k: pick.k, ok: Math.random() >= pFall };
+  },
+  render(c) {
+    const s = c.s, me = c.me;
+    c.el.append(h('p', { class: 'center muted', style: { margin: '0 0 6px' } }, `Tower: ${s.lv.length} levels · ${s.moves} blocks moved`));
+    if (s.winners) c.say(s.fell === me ? 'Oops! You knocked it over 💥' : `${c.players[s.fell].emoji} ${c.nm(s.fell)} knocked it over!`);
+    else if (c.my) c.say(c.ui.pick ? 'Slide it out slowly…' : 'Tap a block to pull out');
+    c.fixedOnce('tt' + s.moves + ':' + (s.fell != null ? 'f' : '') + ':' + me + ':' + (s._g || 0), f => ttBoard(f, c));
+  }
+});
+function ttBoard(f, c) {
+  const s = c.s, me = c.me, ui = c.ui, mine = c.my;
+  if (ui.pickAt !== s.moves) { ui.pick = null; ui.pickAt = s.moves; }
+  const W = 360, H = 540, n = s.lv.length, bh = Math.min(26, (H - 50) / (n + 1)), bw = 62, cx = W / 2, floor = H - 16;
+  const cv = h('canvas', { class: 'tower', width: W * 2, height: H * 2 }); const g = cv.getContext('2d'); g.scale(2, 2);
+  const panel = h('div', { class: 'tt-panel' });
+  f.append(cv, panel);
+  const rect = (l, k) => ({ x: cx - 1.5 * bw + k * bw, y: floor - (l + 1) * bh, w: bw, h: bh });
+  let wob = 0, pull = 0, sway = 0;
+  const wood = (x, y, w, hh, odd, alpha, hi) => {
+    g.save(); g.globalAlpha = alpha;
+    const gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, odd ? '#d9a066' : '#e8bb84'); gr.addColorStop(1, odd ? '#b97a3f' : '#c98e52');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(x + 1, y + 1, w - 2, hh - 2, 3); g.fill();
+    g.strokeStyle = '#8a5a2b55'; g.lineWidth = 1;
+    if (odd) { g.beginPath(); g.ellipse(x + w / 2, y + hh / 2, w * 0.22, hh * 0.25, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(x + w / 2, y + hh / 2, w * 0.1, hh * 0.12, 0, 0, 7); g.stroke(); }
+    else { [0.35, 0.65].forEach(q => { g.beginPath(); g.moveTo(x + 4, y + hh * q); g.bezierCurveTo(x + w * 0.4, y + hh * q - 2, x + w * 0.6, y + hh * q + 2, x + w - 4, y + hh * q); g.stroke(); }); }
+    if (hi) { g.strokeStyle = hi; g.lineWidth = 3; g.beginPath(); g.roundRect(x + 1, y + 1, w - 2, hh - 2, 3); g.stroke(); }
+    g.restore();
+  };
+  // falling blocks (same on every phone)
+  let fall = null;
+  if (s.fell != null) { const rr = hcRng(1000 + s.moves); fall = []; s.lv.forEach((row, l) => row.forEach((b, k) => { if (!b) return; const r0 = rect(l, k); fall.push({ x: r0.x, y: r0.y, vx: (rr() - 0.5) * 260 + (r0.x - cx) * 1.5, vy: -rr() * 120 - l * 4, a: 0, va: (rr() - 0.5) * 8, odd: l % 2, delay: (n - l) * 25 }); })); }
+  const t0 = performance.now();
+  const draw = () => {
+    const now = performance.now(), T = (now - t0) / 1000;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#8d6e63'; g.fillRect(20, floor, W - 40, 10); g.fillStyle = '#6d4c41'; g.fillRect(20, floor + 10, W - 40, 4);
+    if (fall) {
+      fall.forEach(b => { const tt = Math.max(0, T - b.delay / 1000); let x = b.x + b.vx * tt, y = b.y + b.vy * tt + 450 * tt * tt, a = b.va * tt; if (y > floor - bh) { y = floor - bh + (b.x % 7); a = Math.round(a / (Math.PI / 2)) * (Math.PI / 2) * 0 + b.va * 0.15; } g.save(); g.translate(x + bw / 2, y + bh / 2); g.rotate(a); wood(-bw / 2, -bh / 2, bw, bh, b.odd, 1); g.restore(); });
+      if (T < 3) requestAnimationFrame(draw); return;
+    }
+    const ang = Math.sin(T * 17) * wob * 0.00045 + Math.sin(T * 3.1) * sway;
+    g.save(); g.translate(cx, floor); g.rotate(ang); g.translate(-cx, -floor);
+    const maxP = ttMaxPick(s.lv);
+    s.lv.forEach((row, l) => row.forEach((b, k) => {
+      const r0 = rect(l, k);
+      if (!b) { if (s.last && s.last.l === l && s.last.k === k) { g.save(); g.setLineDash([4, 3]); g.strokeStyle = '#ff950099'; g.lineWidth = 2; g.strokeRect(r0.x + 3, r0.y + 3, r0.w - 6, r0.h - 6); g.restore(); } return; }
+      const sel = ui.pick && ui.pick.l === l && ui.pick.k === k;
+      if (sel) return;
+      const dim = mine && !ui.pick && ttRisk(s.lv, l, k) == null ? 0.45 : 1;
+      wood(r0.x, r0.y, r0.w, r0.h, l % 2, dim);
+    }));
+    if (ui.pick) { const r0 = rect(ui.pick.l, ui.pick.k), dir = ui.pick.k === 0 ? -1 : 1; g.save(); g.shadowColor = '#0006'; g.shadowBlur = 8; wood(r0.x + dir * pull * bw * 1.15, r0.y - pull * 3, r0.w, r0.h, ui.pick.l % 2, 1, '#ffcc00'); g.restore(); }
+    g.restore();
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+
+  // ---- picking and pulling (only on my turn) ----
+  const meter = h('div', { class: 'tt-meter' }, h('div', { class: 'tt-fill' }));
+  const setMeter = () => { const fl = meter.firstChild; fl.style.width = Math.min(100, wob) + '%'; fl.style.background = wob < 45 ? '#34c759' : wob < 75 ? '#ff9500' : '#ff3b30'; };
+  const showPanel = () => {
+    panel.replaceChildren();
+    if (!mine || s.winners) return;
+    if (!ui.pick) { panel.append(h('p', { class: 'muted center' }, 'Tap any block below the top two levels. Faded blocks can’t be pulled.')); return; }
+    const [word, col] = ttRiskWord(ui.pick.r);
+    const thumb = h('div', { class: 'tt-thumb' }, '👉');
+    const track = h('div', { class: 'tt-track' }, h('span', { class: 'tt-hint' }, 'slide slowly →'), thumb);
+    panel.append(
+      h('div', { class: 'row c', style: { alignItems: 'center', gap: '8px' } }, h('span', { class: 'chip', style: { background: col, color: '#fff' } }, word), h('span', { class: 'muted' }, `Level ${ui.pick.l + 1}`), h('button', { class: 'linkbtn', onclick: () => { if (pull > 0.2) return toast('Too late — it’s already sliding!'); ui.pick = null; pull = 0; wob = 0; showPanel(); } }, '↩️ Pick another')),
+      h('div', { class: 'muted', style: { fontSize: '13px', margin: '8px 0 4px' } }, 'Wobble'), meter, track);
+    setMeter();
+    setTimeout(() => track.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+    let down = false, last = performance.now(), lastP = 0, speed = 0, done = false;
+    const pos = e => { const r = track.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left - 24) / (r.width - 48))); };
+    track.addEventListener('pointerdown', e => { e.preventDefault(); track.setPointerCapture(e.pointerId); down = true; last = performance.now(); });
+    track.addEventListener('pointermove', e => { if (down && !done) pull = Math.max(pull, pos(e)); });
+    const up = () => { down = false; }; track.addEventListener('pointerup', up); track.addEventListener('pointercancel', up);
+    const tick = () => {
+      if (done || !track.isConnected) return;
+      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+      speed = speed * 0.8 + ((pull - lastP) / Math.max(dt, 0.001)) * 0.2; lastP = pull;
+      if (down) {
+        wob += dt * ui.pick.r * 70;                         // the tower shakes more for risky blocks
+        if (speed > 0.7) wob += (speed - 0.7) * dt * 260;   // pulling too fast shakes it
+        if (Math.random() < dt * ui.pick.r * 2.2) { wob += 12 + rand(20); buzz(30); } // surprise jolts
+      }
+      wob = Math.max(0, wob - dt * 6);
+      thumb.style.left = `calc(${pull * 100}% - ${pull * 48}px)`; setMeter();
+      if (wob >= 100) { done = true; buzz([120, 60, 200]); const p0 = ui.pick; c.act(st => G.tower.move(st, me, { l: p0.l, k: p0.k, ok: false }, c.nm)); return; }
+      if (pull >= 1) { done = true; try { tone([[660, .07, 'triangle', .1], [990, .12, 'triangle', .1]]); } catch (e) { } const p0 = ui.pick; c.act(st => G.tower.move(st, me, { l: p0.l, k: p0.k, ok: true }, c.nm)); return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (!mine || s.winners || ui.pick) return;
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    for (let l = 0; l < n; l++) for (let k = 0; k < 3; k++) { const q = rect(l, k); if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) {
+      if (!s.lv[l][k]) return;
+      const risk = ttRisk(s.lv, l, k);
+      if (risk == null) return toast(l > ttMaxPick(s.lv) ? 'You can’t take from the top levels' : 'That’s the last block on its level — it would all fall!');
+      ui.pick = { l, k, r: risk }; pull = 0; wob = 0; showPanel(); render(); return;
+    } }
+  });
+  showPanel();
+}

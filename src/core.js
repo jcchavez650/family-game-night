@@ -332,7 +332,7 @@ function renderRoom(app) {
   if (row.status === 'lobby') { fixed.replaceChildren(); fixed.dataset.k = ''; return renderLobby(row, def, el, me); }
   // status line
   let text, mine = false;
-  if (s.winners) text = s.winners.length === 0 ? "It's a draw! 🤝" : (s.winners.length === row.players.length && row.players.length > 1 ? "It's a tie! 🤝" : (s.winners.includes(me) ? (s.winners.length > 1 ? 'You tied for the win! 🎉' : 'You win! 🎉') : playerNames(row, s.winners).join(' & ') + ' wins!'));
+  if (s.winners) text = s.winners.length === 0 ? "It's a draw! 🤝" : (s.winners.length === row.players.length && row.players.length > 1 ? "It's a tie! 🤝" : (s.winners.includes(me) ? (s.winners.length > 1 ? 'You tied for the win! 🎉' : 'You win! 🎉') : playerNames(row, s.winners).join(' & ') + (s.winners.length > 1 ? ' win!' : ' wins!')));
   else if (me >= 0 && needs(row, me)) { text = 'Your turn!'; mine = true; }
   else { const w = row.players.map((p, i) => needs(row, i) ? p.emoji + ' ' + p.name : null).filter(Boolean); text = w.length ? 'Waiting for ' + w.join(' & ') + '…' : '…'; }
   let custom = null;

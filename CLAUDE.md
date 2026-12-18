@@ -12,7 +12,7 @@ Single-page vanilla-JS web app (no framework, no npm build). Phone-first, iOS-st
 - Games register with `reg({id,name,emoji,min,max,blurb,init(n,prev),render(ctx),needs?,score?})`. State lives in `fg_rooms.state` (JSON). `state.winners` is null while playing, `[]` for a draw, or seat indexes.
 - `ctx` gives `s` (state copy), `me` (seat), `my` (my turn), `act(fn)` (mutate state), `ui` (local UI state), `el`/`el2` (rebuilt each render), `fixedOnce(key, build)` (persistent area for inputs/canvas so typing isn't interrupted).
 - `moves.gen.js`: `G.<id>.move(s, me, mv, nm)` shared move rules (return `false` = illegal). Used by both the UI and `bots.js`. If you change a game's rules, change it here.
-- `games3.js`: Hippo Chomp, the only real-time game. Marble paths are computed from `state.seed` + time on every phone; only eaten marbles are written. Its computer hippos run in the pond loop on seat 0's phone, not in `maybeBot()`.
+- `games3.js`: Hippo Chomp, the only real-time game. Marble paths are computed from `state.seed` + time on every phone; only eaten marbles are written. Its computer hippos run in the pond loop on seat 0's phone, not in `maybeBot()`. Also Tumble Tower (turn-based block pulling; `ttRisk()` sets how wobbly each block is, the slide-out mini-game decides success on the puller's phone). Both games keep their `move()` rules in `games3.js`.
 - `bots.js`: `G.<id>.moves/bot`, plus `maybeBot()` (the human client viewing the room plays the bot's turn). Bot players have `bot: 'easy'|'smart'` and ids starting `bot-`.
 - `extras.js`: push (VAPID public key, `enablePush`, `notifyPlayers` → edge function `fg-notify`), messages/reactions (`fg_messages`), sounds (WebAudio), confetti, badges/streaks, and the scoreboard.
 

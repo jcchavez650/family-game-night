@@ -260,3 +260,5 @@ canvas.tower{width:auto;height:min(54vh,540px);max-width:100%;aspect-ratio:360/5
 .tt-track{position:relative;height:64px;margin-top:12px;border-radius:32px;background:var(--fill,rgba(120,120,128,.16));touch-action:none;user-select:none;-webkit-user-select:none}
 .tt-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted,#8e8e93);font-weight:600;pointer-events:none}
 .tt-thumb{position:absolute;top:4px;left:0;width:56px;height:56px;border-radius:28px;background:#ffcc00;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 2px 6px #0004;pointer-events:none}
+/* Fix-It Bot */
+canvas.fixit{width:auto;height:min(52vh,490px);max-width:100%;aspect-ratio:360/490;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}

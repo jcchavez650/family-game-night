@@ -275,6 +275,8 @@ canvas.tower{width:auto;height:min(54vh,540px);max-width:100%;aspect-ratio:360/5
 .tt-track{position:relative;height:64px;margin-top:12px;border-radius:32px;background:var(--fill,rgba(120,120,128,.16));touch-action:none;user-select:none;-webkit-user-select:none}
 .tt-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted,#8e8e93);font-weight:600;pointer-events:none}
 .tt-thumb{position:absolute;top:4px;left:0;width:56px;height:56px;border-radius:28px;background:#ffcc00;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 2px 6px #0004;pointer-events:none}
+/* Fix-It Bot */
+canvas.fixit{width:auto;height:min(52vh,490px);max-width:100%;aspect-ratio:360/490;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
 </head>
 <body>
@@ -1864,6 +1866,164 @@ function ttBoard(f, c) {
       ui.pick = { l, k, r: risk }; pull = 0; wob = 0; showPanel(); render(); return;
     } }
   });
+  showPanel();
+}
+
+// ---------- 23. Fix-It Bot (steady-hand part removal, turn-based) ----------
+// A friendly robot full of loose parts. On your turn, drag one part out along its twisty slot to the
+// tray without touching the sides. The tweezers float above your fingertip so your finger doesn't hide them.
+// Coordinates are in a 360 x 490 canvas.
+const FX_PARTS = [
+  { name: 'Light bulb', icon: '💡', w: 34, coins: 100, path: [[180, 98], [209, 55], [180, 12]] },
+  { name: 'Gear', icon: '⚙️', w: 34, coins: 100, path: [[118, 186], [72, 159], [26, 186]] },
+  { name: 'Battery', icon: '🔋', w: 34, coins: 100, path: [[242, 186], [288, 213], [334, 186]] },
+  { name: 'Microchip', icon: '💾', w: 26, coins: 200, path: [[180, 218], [203, 182], [180, 146]] },
+  { name: 'Magnet', icon: '🧲', w: 26, coins: 200, path: [[118, 282], [72, 261], [26, 282]] },
+  { name: 'Key', icon: '🔑', w: 26, coins: 200, path: [[112, 412], [69, 390], [26, 412]] },
+  { name: 'Fuse', icon: '🧯', w: 26, coins: 200, path: [[248, 412], [291, 434], [334, 412]] },
+  { name: 'Bolt', icon: '🔩', w: 20, coins: 300, path: [[242, 282], [288, 300], [334, 282]] },
+  { name: 'Spring', icon: '🌀', w: 20, coins: 300, path: [[180, 290], [160, 329], [200, 368], [160, 408], [200, 447], [180, 486]] },
+];
+const fxLevel = p => p.w >= 34 ? ['Easy', '#34c759'] : p.w >= 26 ? ['Medium', '#ff9500'] : ['Hard', '#ff3b30'];
+// distance from point to the part's slot (polyline)
+function fxDist(path, x, y) {
+  let best = 1e9;
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, ay] = path[i], [bx, by] = path[i + 1], dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+  }
+  return best;
+}
+
+reg({
+  id: 'fixit', name: 'Fix-It Bot', emoji: '🔧', min: 2, max: 4, blurb: 'Steady hands! Pull parts out without touching the sides. BZZT!',
+  init: (n, p) => { const f = firstOf(n, p); return { n, parts: FX_PARTS.map(() => true), coins: Array(n).fill(0), turn: f, first: f, last: null, moves: 0, winners: null }; },
+  needs: (s, i) => !s.winners && i === s.turn,
+  score: (s, i) => '🪙' + s.coins[i],
+  move(s, me, mv, nm) {
+    if (s.winners || me !== s.turn || !mv || !s.parts[mv.p]) return false;
+    const part = FX_PARTS[mv.p];
+    s.last = { p: mv.p, ok: !!mv.ok, by: me }; s.moves++;
+    if (mv.ok) { s.parts[mv.p] = false; s.coins[me] += part.coins; s.msg = `${nm(me)} fixed the ${part.name.toLowerCase()}! +${part.coins} 🪙`; }
+    else s.msg = `⚡ BZZT! ${nm(me)} touched the side pulling the ${part.name.toLowerCase()}.`;
+    if (s.parts.every(x => !x)) { s.winners = topScorers(s.coins); s.msg += ' The robot is all fixed! 🤖'; return; }
+    s.turn = (me + 1) % s.n;
+  },
+  bot(s, i, lv) {
+    const left = FX_PARTS.map((p, k) => ({ k, p })).filter(x => s.parts[x.k]); if (!left.length) return null;
+    const chance = p => lv === 'smart' ? (p.w >= 34 ? 0.92 : p.w >= 26 ? 0.75 : 0.5) : (p.w >= 34 ? 0.7 : p.w >= 26 ? 0.45 : 0.25);
+    const pick = lv === 'smart' ? left.sort((a, b) => chance(b.p) * b.p.coins - chance(a.p) * a.p.coins)[0] : left[rand(left.length)];
+    return { p: pick.k, ok: Math.random() < chance(pick.p) };
+  },
+  render(c) {
+    const s = c.s;
+    c.el.append(h('p', { class: 'center muted', style: { margin: '0 0 6px' } }, `${s.parts.filter(Boolean).length} parts left to fix`));
+    if (!s.winners && c.my) c.say(c.ui.pick != null ? 'Slide it to the green tray — don’t touch the sides!' : 'Tap a part to fix');
+    c.fixedOnce('fx' + s.moves + ':' + c.me + ':' + (s._g || 0), f => fxBoard(f, c));
+  }
+});
+
+function fxBoard(f, c) {
+  const s = c.s, me = c.me, ui = c.ui, mine = c.my && !s.winners;
+  if (ui.fxAt !== s.moves) { ui.pick = null; ui.fxAt = s.moves; }
+  const W = 360, H = 490, OFFSET = 58; // tweezers float this many screen px above the finger
+  const cv = h('canvas', { class: 'fixit', width: W * 2, height: H * 2 }); const g = cv.getContext('2d'); g.scale(2, 2);
+  const panel = h('div', { class: 'tt-panel' });
+  f.append(cv, panel);
+  let held = null, tip = null, partAt = null, zap = 0, done = false;
+  // a recent BZZT by anyone flashes once on every phone
+  if (s.last && !s.last.ok && ui.zapSeen !== s.moves) { ui.zapSeen = s.moves; zap = performance.now(); }
+  const roundRect = (x, y, w, hh, r, fill, stroke) => { g.beginPath(); g.roundRect(x, y, w, hh, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 4; g.stroke(); } };
+  const drawBot = (now) => {
+    const red = now - zap < 700 && Math.floor((now - zap) / 120) % 2 === 0;
+    // antenna, head, neck, body, arms, legs
+    g.strokeStyle = '#90a4ae'; g.lineWidth = 6; g.beginPath(); g.moveTo(180, 40); g.lineTo(180, 22); g.stroke();
+    roundRect(108, 36, 144, 96, 26, '#80cbc4', '#4f9a94');
+    roundRect(128, 54, 104, 54, 14, red ? '#ff5252' : '#263238');
+    g.fillStyle = red ? '#fff' : '#69f0ae';
+    if (red) { g.font = '800 26px system-ui'; g.textAlign = 'center'; g.fillText('x   x', 180, 90); }
+    else { [158, 202].forEach(x => { g.beginPath(); g.arc(x, 78, 8, 0, 7); g.fill(); }); g.fillRect(166, 94, 28, 4); }
+    roundRect(160, 130, 40, 16, 4, '#90a4ae');
+    roundRect(30, 168, 26, 150, 13, '#80cbc4', '#4f9a94'); roundRect(304, 168, 26, 150, 13, '#80cbc4', '#4f9a94');
+    roundRect(70, 142, 220, 312, 30, red ? '#ef9a9a' : '#a7ffeb', '#4f9a94');
+    roundRect(110, 452, 40, 30, 8, '#90a4ae'); roundRect(210, 452, 40, 30, 8, '#90a4ae');
+    g.fillStyle = '#4f9a94'; [[86, 158], [274, 158], [86, 438], [274, 438]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); });
+  };
+  const draw = () => {
+    if (!cv.isConnected) return;
+    const now = performance.now();
+    g.clearRect(0, 0, W, H); drawBot(now);
+    FX_PARTS.forEach((p, k) => {
+      if (!s.parts[k]) return;
+      const sel = ui.pick === k;
+      // slot: metal edge, dark channel
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); p.path.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.strokeStyle = sel ? '#ffca28' : '#607d8b'; g.lineWidth = p.w + 6; g.stroke();
+      g.strokeStyle = '#1c262b'; g.lineWidth = p.w; g.stroke();
+      if (sel) { const [ex, ey] = p.path[p.path.length - 1]; g.fillStyle = '#34c759'; g.beginPath(); g.arc(ex, ey, 14, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 14px system-ui'; g.textAlign = 'center'; g.fillText('✓', ex, ey + 5); }
+      const [px, py] = sel && partAt ? partAt : p.path[0];
+      g.font = '22px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (mine && ui.pick == null) { g.fillStyle = '#ffffff33'; g.beginPath(); g.arc(px, py, 15 + Math.sin(now / 250) * 2, 0, 7); g.fill(); }
+      g.fillText(p.icon, px, py + 1); g.textBaseline = 'alphabetic';
+    });
+    if (tip && ui.pick != null) { // tweezers
+      g.strokeStyle = '#cfd8dc'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(tip[0] - 4, tip[1]); g.lineTo(tip[0] - 14, tip[1] + 46); g.moveTo(tip[0] + 4, tip[1]); g.lineTo(tip[0] + 14, tip[1] + 46); g.stroke();
+      g.fillStyle = held ? '#34c759' : '#ffca28'; g.beginPath(); g.arc(tip[0], tip[1], 3.5, 0, 7); g.fill();
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+
+  const showPanel = () => {
+    panel.replaceChildren();
+    if (!mine) return;
+    if (ui.pick == null) { panel.append(h('p', { class: 'muted center' }, 'Easy parts are worth 🪙100, medium 🪙200, hard 🪙300.')); return; }
+    const p = FX_PARTS[ui.pick], [word, col] = fxLevel(p);
+    panel.append(h('div', { class: 'row c', style: { alignItems: 'center', gap: '8px' } },
+      h('span', { class: 'chip', style: { background: col, color: '#fff' } }, word), h('span', null, `${p.icon} ${p.name} · 🪙${p.coins}`),
+      h('button', { class: 'linkbtn', onclick: () => { if (partAt) return toast('You already started — finish it!'); ui.pick = null; showPanel(); render(); } }, '↩️ Pick another')),
+      h('p', { class: 'muted center', style: { fontSize: '14px', margin: '6px 0 0' } }, 'Put your finger just below the part — the tweezers float above it. Slide to the ✓.'));
+    setTimeout(() => cv.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
+  };
+  const toCanvas = e => { const r = cv.getBoundingClientRect(), sc = W / r.width; return [(e.clientX - r.left) * sc, (e.clientY - r.top - OFFSET) * sc]; };
+  const finish = ok => {
+    if (done) return; done = true; held = null;
+    if (ok) { try { tone([[660, .07, 'triangle', .1], [880, .07, 'triangle', .1], [1320, .14, 'triangle', .1]]); } catch (e) { } }
+    else { zap = performance.now(); try { tone([[110, .35, 'sawtooth', .18], [90, .25, 'square', .12]]); } catch (e) { } buzz([200, 80, 200]); }
+    const k = ui.pick; setTimeout(() => c.act(st => G.fixit.move(st, me, { p: k, ok }, c.nm)), ok ? 250 : 700);
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (!mine || done) return;
+    const [x, y] = toCanvas(e), [fx, fy] = (() => { const r = cv.getBoundingClientRect(), sc = W / r.width; return [(e.clientX - r.left) * sc, (e.clientY - r.top) * sc]; })();
+    if (ui.pick == null) { // choose a part by tapping right on it
+      const k = FX_PARTS.findIndex((p, k) => s.parts[k] && Math.hypot(p.path[0][0] - fx, p.path[0][1] - fy) < 24);
+      if (k < 0) return;
+      ui.pick = k; showPanel(); render(); return;
+    }
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    tip = [x, y];
+    const at = partAt || FX_PARTS[ui.pick].path[0];
+    if (Math.hypot(at[0] - x, at[1] - y) < 16) held = true;
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!mine || done || ui.pick == null || !tip) return;
+    const [x, y] = toCanvas(e), p = FX_PARTS[ui.pick];
+    if (!held) { tip = [x, y]; const at = partAt || p.path[0]; if (Math.hypot(at[0] - x, at[1] - y) < 16) held = true; return; }
+    // check every few pixels between the last and new tip so fast moves can't skip through a wall
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - tip[0], y - tip[1]) / 3));
+    for (let i = 1; i <= steps; i++) {
+      const qx = tip[0] + (x - tip[0]) * i / steps, qy = tip[1] + (y - tip[1]) * i / steps;
+      if (fxDist(p.path, qx, qy) > p.w / 2) { tip = [qx, qy]; partAt = null; return finish(false); }
+      const [ex, ey] = p.path[p.path.length - 1];
+      if (Math.hypot(qx - ex, qy - ey) < 12) { tip = [qx, qy]; partAt = [ex, ey]; return finish(true); }
+    }
+    tip = [x, y]; partAt = [x, y];
+  });
+  const up = () => { held = null; tip = null; }; // let go: the part stays where it is; grab it again to keep going
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   showPanel();
 }
 

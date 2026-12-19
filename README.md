@@ -1,8 +1,8 @@
 # 🎲 Family Game Night
 
-A phone-friendly web app for playing 22 games online with the kids (21 turn-based, plus real-time Hippo Chomp). Moves sync live between phones, and it sends "Your turn!" notifications.
+A phone-friendly web app for playing 23 games online with the kids (22 turn-based, plus real-time Hippo Chomp). Moves sync live between phones, and it sends "Your turn!" notifications.
 
-**Games:** Checkers, Chess, Battleship, Connect Four, Tic-Tac-Toe, Dots & Boxes, Reversi, Mancala, Gomoku, Hangman, Memory Match, Rock Paper Scissors, Word Guess, Pig, Snakes & Ladders, Ludo Race, Crazy Eights, Draw & Guess, Mystery Face, Code Breaker, Hippo Chomp, Tumble Tower.
+**Games:** Checkers, Chess, Battleship, Connect Four, Tic-Tac-Toe, Dots & Boxes, Reversi, Mancala, Gomoku, Hangman, Memory Match, Rock Paper Scissors, Word Guess, Pig, Snakes & Ladders, Ludo Race, Crazy Eights, Draw & Guess, Mystery Face, Code Breaker, Hippo Chomp, Tumble Tower, Fix-It Bot.
 
 **Features:** 4-letter room codes, live sync (Supabase Realtime), push notifications + Nudge, quick messages & emoji reactions, computer opponents (Robo / Robo Pro) for 7 games, sounds/animations/confetti, badges, streaks, weekly leaderboard, iOS-style light/dark design.
 
@@ -13,7 +13,7 @@ Open the GitHub Pages link on each phone → Share → **Add to Home Screen** �
 | Path | What |
 |---|---|
 | `index.html` | The built app (served by GitHub Pages). **Generated — don't edit by hand.** |
-| `src/` | Source: `core.js` (rooms, sync, views), `games1.js` / `games2.js` (the 20 turn-based games), `games3.js` (Hippo Chomp, real-time; Tumble Tower, block-pulling), `moves.gen.js` (shared move rules used by people and bots), `bots.js` (computer players), `extras.js` (push, chat, sounds, badges, scoreboard), `style.css`, `template.html` |
+| `src/` | Source: `core.js` (rooms, sync, views), `games1.js` / `games2.js` (the 20 turn-based games), `games3.js` (Hippo Chomp, real-time; Tumble Tower, block-pulling; Fix-It Bot, steady-hand), `moves.gen.js` (shared move rules used by people and bots), `bots.js` (computer players), `extras.js` (push, chat, sounds, badges, scoreboard), `style.css`, `template.html` |
 | `sw.js`, `manifest.json`, `icon*` | Service worker (push notifications) and home-screen app files |
 | `supabase/` | Database schema and the `fg-notify` edge function (both already deployed) |
 

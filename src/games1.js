@@ -157,22 +157,7 @@ reg({
       const m = tg.find(m => m.to === i);
       if (m) {
         ui.sel = null;
-        c.act(s => {
-          if (s.winners || s.turn !== c.me) return false;
-          const L = chLegal(s, myCol), mv = L.find(x => x.from === m.from && x.to === m.to); if (!mv) return false;
-          const quietMove = s.b[mv.from][1] !== 'P' && !s.b[mv.to] && !mv.ep;
-          chApply(s, mv); s.last = [mv.from, mv.to];
-          s.hm = quietMove ? (s.hm || 0) + 1 : 0;
-          const o = 1 - c.me, oc = colOf(o);
-          s.rep = s.rep || {}; const key = chKey(s, oc); s.rep[key] = (s.rep[key] || 0) + 1;
-          if (!quietMove) s.rep = { [key]: 1 }; // positions before a capture/pawn move can't come back
-          const inCheck = chAttacked(s.b, s.b.indexOf(oc + 'K'), myCol);
-          if (!chLegal(s, oc).length) { s.winners = inCheck ? [c.me] : []; s.msg = inCheck ? 'Checkmate!' : 'Stalemate — no legal moves. It\'s a draw! 🤝'; }
-          else if (chInsufficient(s.b)) { s.winners = []; s.msg = 'Not enough pieces left to checkmate — it\'s a draw! 🤝'; }
-          else if (s.hm >= 100) { s.winners = []; s.msg = '50 moves with no capture or pawn move — it\'s a draw! 🤝'; }
-          else if (s.rep[key] >= 3) { s.winners = []; s.msg = 'Same position three times — it\'s a draw! 🤝'; }
-          else { s.turn = o; s.check = inCheck; s.msg = inCheck ? 'Check!' : null; }
-        });
+        c.act(s => G.chess.move(s, c.me, { from: m.from, to: m.to }, c.nm));
         return;
       }
       if (s.b[i] && s.b[i][0] === myCol) { ui.sel = i; render(); }
@@ -188,6 +173,25 @@ reg({
     if (c.me >= 0) c.el2.append(h('p', { class: 'muted center' }, `You are ${myCol === 'w' ? 'White ♔' : 'Black ♚'}. Tap a piece, then a dot.`));
   }
 });
+
+// Shared move rules (used by the board and by Robo).
+G.chess.move = function (s, me, mv0, nm) {
+  if (s.winners || s.turn !== me) return false;
+  const myCol = me === s.white ? 'w' : 'b';
+  const mv = chLegal(s, myCol).find(x => x.from === mv0.from && x.to === mv0.to); if (!mv) return false;
+  const quietMove = s.b[mv.from][1] !== 'P' && !s.b[mv.to] && !mv.ep;
+  chApply(s, mv); s.last = [mv.from, mv.to];
+  s.hm = quietMove ? (s.hm || 0) + 1 : 0;
+  const o = 1 - me, oc = myCol === 'w' ? 'b' : 'w';
+  s.rep = s.rep || {}; const key = chKey(s, oc); s.rep[key] = (s.rep[key] || 0) + 1;
+  if (!quietMove) s.rep = { [key]: 1 }; // positions before a capture/pawn move can't come back
+  const inCheck = chAttacked(s.b, s.b.indexOf(oc + 'K'), myCol);
+  if (!chLegal(s, oc).length) { s.winners = inCheck ? [me] : []; s.msg = inCheck ? 'Checkmate!' : 'Stalemate — no legal moves. It\'s a draw! 🤝'; }
+  else if (chInsufficient(s.b)) { s.winners = []; s.msg = 'Not enough pieces left to checkmate — it\'s a draw! 🤝'; }
+  else if (s.hm >= 100) { s.winners = []; s.msg = '50 moves with no capture or pawn move — it\'s a draw! 🤝'; }
+  else if (s.rep[key] >= 3) { s.winners = []; s.msg = 'Same position three times — it\'s a draw! 🤝'; }
+  else { s.turn = o; s.check = inCheck; s.msg = inCheck ? 'Check!' : null; }
+};
 
 // ---------- 3. Battleship ----------
 const BS_SHIPS = [5, 4, 3, 3, 2];
@@ -252,7 +256,7 @@ reg({
       if (!s.ready[me]) {
         c.el2.append(h('div', { class: 'row c mt' },
           h('button', { class: 'btn sec', onclick: () => c.act(s => { if (s.ready[me]) return false; s.ships[me] = bsPlace(); c.ui.sel = null; }) }, '🔀 Shuffle ships'),
-          h('button', { class: 'btn good', onclick: () => c.act(s => { if (s.ready[me]) return false; s.ready[me] = true; if (s.ready.every(Boolean)) { s.phase = 'play'; s.msg = 'Battle stations! 🚢'; } }) }, '✅ Ready')));
+          h('button', { class: 'btn good', onclick: () => c.act(s => G.battleship.move(s, me, 'ready', c.nm)) }, '✅ Ready')));
       } else c.el2.append(h('p', { class: 'center muted' }, 'Ready! Waiting for the other captain…'));
       return;
     }
@@ -261,19 +265,24 @@ reg({
       const k = r * 10 + col, sh = s.shots[o][k], showShip = s.winners && s.ships[o].some(x => x.includes(k));
       return h('button', {
         class: 'cell' + (sh === 2 ? (sunk(o, k) ? ' sunk' : ' hit') : sh === 1 ? ' miss' : (showShip ? ' ship' : '')),
-        onclick: () => c.my && !sh && c.act(s => {
-          if (s.winners || s.turn !== me || s.shots[o][k]) return false;
-          const hit = s.ships[o].some(x => x.includes(k));
-          s.shots[o][k] = hit ? 2 : 1;
-          const ship = s.ships[o].find(x => x.includes(k));
-          s.msg = hit ? (ship.every(x => s.shots[o][x] === 2) ? `💥 ${c.nm(me)} sank a ship (${ship.length})!` : `💥 ${c.nm(me)} hit!`) : `🌊 ${c.nm(me)} missed.`;
-          if (s.ships[o].every(x => x.every(y => s.shots[o][y] === 2))) s.winners = [me]; else if (!hit) s.turn = o; /* a hit keeps the turn */
-        })
+        onclick: () => c.my && !sh && c.act(s => G.battleship.move(s, me, k, c.nm))
       }, sh === 2 ? '💥' : null);
     }, 'sea'));
     c.el2.append(h('h3', { class: 'center mt' }, me >= 0 ? 'Your fleet' : 'Player 1 fleet'), fleet(view, true));
   }
 });
+
+// Shared move rules (used by the board and by Robo). mv is 'ready' during setup, or a cell 0-99 to fire at.
+G.battleship.move = function (s, me, mv, nm) {
+  if (s.winners) return false;
+  if (mv === 'ready') { if (s.phase !== 'setup' || s.ready[me]) return false; s.ready[me] = true; if (s.ready.every(Boolean)) { s.phase = 'play'; s.msg = 'Battle stations! 🚢'; } return; }
+  const o = 1 - me, k = mv;
+  if (s.phase !== 'play' || s.turn !== me || !(k >= 0 && k < 100) || s.shots[o][k]) return false;
+  const ship = s.ships[o].find(x => x.includes(k)), hit = !!ship;
+  s.shots[o][k] = hit ? 2 : 1;
+  s.msg = hit ? (ship.every(x => s.shots[o][x] === 2) ? `💥 ${nm(me)} sank a ship (${ship.length})!` : `💥 ${nm(me)} hit!`) : `🌊 ${nm(me)} missed.`;
+  if (s.ships[o].every(x => x.every(y => s.shots[o][y] === 2))) s.winners = [me]; else if (!hit) s.turn = o; /* a hit keeps the turn */
+};
 
 // ---------- 4. Connect Four ----------
 reg({

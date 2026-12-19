@@ -4,7 +4,7 @@ A phone-friendly web app for playing 23 games online with the kids (22 turn-base
 
 **Games:** Checkers, Chess, Battleship, Connect Four, Tic-Tac-Toe, Dots & Boxes, Reversi, Mancala, Gomoku, Hangman, Memory Match, Rock Paper Scissors, Word Guess, Pig, Snakes & Ladders, Ludo Race, Crazy Eights, Draw & Guess, Mystery Face, Code Breaker, Hippo Chomp, Tumble Tower, Fix-It Bot.
 
-**Features:** 4-letter room codes, live sync (Supabase Realtime), push notifications + Nudge, quick messages & emoji reactions, computer opponents (Robo / Robo Pro) for 7 games, sounds/animations/confetti, badges, streaks, weekly leaderboard, iOS-style light/dark design.
+**Features:** 4-letter room codes, live sync (Supabase Realtime), push notifications + Nudge, quick messages & emoji reactions, computer opponents (Robo / Robo Pro) for 19 games (everything except Hangman, Word Guess, Draw & Guess and Mystery Face), sounds/animations/confetti, badges, streaks, weekly leaderboard, iOS-style light/dark design.
 
 ## Use it
 Open the GitHub Pages link on each phone → Share → **Add to Home Screen** → pick a name and an avatar. Start a game, send the code, play.
@@ -22,6 +22,8 @@ Open the GitHub Pages link on each phone → Share → **Add to Home Screen** �
 python3 build.py          # rebuilds index.html (and test.html)
 python3 -m http.server    # open http://localhost:8000/test.html for offline mode with a fake database
 ```
+`node tests/sim.js` plays whole games Robo-vs-Robo and random-taps-vs-Robo with no browser, and fails on any illegal or stuck move.
+
 `test.html` runs entirely in memory (no Supabase). Switch players in the browser console with `ME = {id:'p2',name:'Kid',emoji:'🦄'}; render()`.
 
 ## Backend

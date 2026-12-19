@@ -49,25 +49,30 @@ reg({
 const MEM_EMO = ['🐶', '🐱', '🦁', '🐸', '🐵', '🦄', '🐙', '🐢', '🦋', '🐞', '🐳', '🦊'];
 reg({
   id: 'memory', name: 'Memory Match', emoji: '🃏', min: 2, max: 3, blurb: 'Flip two cards — find matching pairs.',
-  init: (n, p) => { const pairs = n === 3 ? 10 : 8, f = firstOf(n, p); const em = shuffle(MEM_EMO.slice()).slice(0, pairs); const cards = shuffle([...em, ...em]); return { cards, owner: Array(cards.length).fill(null), open: [], pending: [], score: Array(n).fill(0), turn: f, first: f, winners: null }; },
+  init: (n, p) => { const pairs = n === 3 ? 10 : 8, f = firstOf(n, p); const em = shuffle(MEM_EMO.slice()).slice(0, pairs); const cards = shuffle([...em, ...em]); return { cards, owner: Array(cards.length).fill(null), open: [], pending: [], known: [], score: Array(n).fill(0), turn: f, first: f, winners: null }; },
   score: (s, i) => s.score[i],
   render(c) {
     const s = c.s, cols = 4, rows = s.cards.length / 4;
-    const flip = i => c.act(s => {
-      if (s.winners || s.turn !== c.me || s.owner[i] != null || s.open.includes(i)) return false;
-      s.pending = []; s.open.push(i); s.msg = null;
-      if (s.open.length === 2) {
-        const [a, b] = s.open;
-        if (s.cards[a] === s.cards[b]) { s.owner[a] = s.owner[b] = c.me; s.score[c.me]++; s.open = []; s.msg = `${c.nm(c.me)} found a pair — go again!`; if (s.owner.every(x => x != null)) s.winners = topScorers(s.score); }
-        else { s.pending = s.open; s.open = []; s.turn = (c.me + 1) % s.score.length; s.msg = 'No match!'; }
-      }
-    });
+    const flip = i => c.act(s => G.memory.move(s, c.me, i, c.nm));
     c.el.append(grid(rows, cols, (r, col) => {
       const i = r * cols + col, up = s.owner[i] != null || s.open.includes(i) || s.pending.includes(i);
       return h('button', { class: 'cell' + (up ? '' : ' back') + (s.pending.includes(i) ? ' pend' : ''), style: s.owner[i] != null ? { background: SEAT[s.owner[i]] + '66' } : null, onclick: () => c.my && !up && flip(i) }, up ? s.cards[i] : null);
     }, 'memo'));
   }
 });
+
+// Shared move rules (used by the cards and by Robo). mv = card index to flip.
+// s.known lists every card that has been face up, so Robo only "remembers" what everyone has seen.
+G.memory.move = function (s, me, i, nm) {
+  if (s.winners || s.turn !== me || !(i >= 0 && i < s.cards.length) || s.owner[i] != null || s.open.includes(i)) return false;
+  s.pending = []; s.open.push(i); s.msg = null;
+  s.known = s.known || []; if (!s.known.includes(i)) s.known.push(i);
+  if (s.open.length === 2) {
+    const [a, b] = s.open;
+    if (s.cards[a] === s.cards[b]) { s.owner[a] = s.owner[b] = me; s.score[me]++; s.open = []; s.msg = `${nm(me)} found a pair — go again!`; if (s.owner.every(x => x != null)) s.winners = topScorers(s.score); }
+    else { s.pending = s.open; s.open = []; s.turn = (me + 1) % s.score.length; s.msg = 'No match!'; }
+  }
+};
 
 // ---------- 12. Rock Paper Scissors ----------
 const RPS = ['✊', '✋', '✌️'], RPSN = ['Rock', 'Paper', 'Scissors'];
@@ -91,19 +96,23 @@ reg({
     if (c.me < 0) return;
     if (s.picks[c.me] != null) { c.el.append(h('p', { class: 'center' }, `You picked ${RPS[s.picks[c.me]]} — waiting for ${c.nm(1 - c.me)}…`)); return; }
     c.el.append(h('div', { class: 'row c mt' }, RPS.map((e, x) => h('button', {
-      class: 'rps', onclick: () => c.act(s => {
-        if (s.winners || s.picks[c.me] != null) return false;
-        s.picks[c.me] = x;
-        if (s.picks.every(v => v != null)) {
-          const [a, b] = s.picks, r = a === b ? -1 : ((a - b + 3) % 3 === 1 ? 0 : 1);
-          if (r >= 0) s.wins[r]++;
-          s.last = { picks: [a, b], r }; s.picks = [null, null]; s.round++;
-          if (r >= 0 && s.wins[r] >= 3) s.winners = [r];
-        }
-      })
+      class: 'rps', onclick: () => c.act(s => G.rps.move(s, c.me, x, c.nm))
     }, e))));
   }
 });
+
+// Shared move rules (used by the buttons and by Robo). mv = 0 rock, 1 paper, 2 scissors.
+G.rps.move = function (s, me, x, nm) {
+  if (s.winners || s.picks[me] != null || ![0, 1, 2].includes(x)) return false;
+  s.picks[me] = x;
+  if (s.picks.every(v => v != null)) {
+    const [a, b] = s.picks, r = a === b ? -1 : ((a - b + 3) % 3 === 1 ? 0 : 1);
+    if (r >= 0) s.wins[r]++;
+    s.last = { picks: [a, b], r }; s.picks = [null, null]; s.round++;
+    s.hist = (s.hist || []).concat([[a, b]]).slice(-10);
+    if (r >= 0 && s.wins[r] >= 3) s.winners = [r];
+  }
+};
 
 // ---------- 13. Word Guess ----------
 function wgScore(g, w) {
@@ -170,17 +179,24 @@ reg({
       h('div', { class: 'muted' }, `First to ${s.goal} wins`)));
     if (!c.my) return;
     c.el2.append(h('div', { class: 'row c mt' },
-      h('button', {
-        class: 'btn', onclick: () => c.act(s => {
-          if (s.winners || s.turn !== c.me) return false;
-          const d = 1 + rand(6); s.roll = d;
-          if (d === 1) { s.tt = 0; s.msg = `${c.nm(c.me)} rolled a 1 — turn over! 🐷`; s.turn = (s.turn + 1) % n; }
-          else { s.tt += d; s.msg = null; if (s.scores[c.me] + s.tt >= s.goal) { s.scores[c.me] += s.tt; s.tt = 0; s.winners = [c.me]; } }
-        })
-      }, '🎲 Roll'),
-      h('button', { class: 'btn good', disabled: !s.tt, onclick: () => c.act(s => { if (s.winners || s.turn !== c.me || !s.tt) return false; s.scores[c.me] += s.tt; s.msg = `${c.nm(c.me)} banked ${s.tt}.`; s.tt = 0; s.roll = null; s.turn = (s.turn + 1) % n; }) }, '✋ Hold')));
+      h('button', { class: 'btn', onclick: () => c.act(s => G.pig.move(s, c.me, 'roll', c.nm)) }, '🎲 Roll'),
+      h('button', { class: 'btn good', disabled: !s.tt, onclick: () => c.act(s => G.pig.move(s, c.me, 'hold', c.nm)) }, '✋ Hold')));
   }
 });
+
+// Shared move rules (used by the buttons and by Robo). mv = 'roll' or 'hold'.
+G.pig.move = function (s, me, mv, nm) {
+  if (s.winners || s.turn !== me) return false;
+  const n = s.scores.length;
+  if (mv === 'roll') {
+    const d = 1 + rand(6); s.roll = d;
+    if (d === 1) { s.tt = 0; s.msg = `${nm(me)} rolled a 1 — turn over! 🐷`; s.turn = (s.turn + 1) % n; }
+    else { s.tt += d; s.msg = null; if (s.scores[me] + s.tt >= s.goal) { s.scores[me] += s.tt; s.tt = 0; s.winners = [me]; } }
+    return;
+  }
+  if (mv !== 'hold' || !s.tt) return false;
+  s.scores[me] += s.tt; s.msg = `${nm(me)} banked ${s.tt}.`; s.tt = 0; s.roll = null; s.turn = (s.turn + 1) % n;
+};
 
 // ---------- 15. Snakes & Ladders ----------
 const LAD = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
@@ -199,21 +215,22 @@ reg({
         h('div', { class: 'tk' }, here.map(i => c.players[i].emoji)));
     }, 'snl'));
     c.el2.append(h('div', { class: 'center mt' }, h('div', { class: 'dice' }, s.roll ? DICE[s.roll] : '🎲')));
-    if (c.my) c.el2.append(h('div', { class: 'row c' }, h('button', {
-      class: 'btn', onclick: () => c.act(s => {
-        if (s.winners || s.turn !== c.me) return false;
-        const d = 1 + rand(6); s.roll = d; let p = s.pos[c.me] + d, m = `${c.nm(c.me)} rolled ${d}`;
-        if (p > 100) { m += ' — need exactly ' + (100 - s.pos[c.me]) + ' to finish!'; p = s.pos[c.me]; }
-        else if (LAD[p]) { m += ` and climbed a ladder to ${LAD[p]}! 🪜`; p = LAD[p]; }
-        else if (SNK[p]) { m += ` and slid down a snake to ${SNK[p]}. 🐍`; p = SNK[p]; }
-        s.pos[c.me] = p;
-        if (p === 100) { s.winners = [c.me]; s.msg = m; return; }
-        if (d === 6) m += ' Rolled a 6 — roll again!'; else s.turn = (s.turn + 1) % c.n;
-        s.msg = m;
-      })
-    }, '🎲 Roll')));
+    if (c.my) c.el2.append(h('div', { class: 'row c' }, h('button', { class: 'btn', onclick: () => c.act(s => G.snakes.move(s, c.me, 'roll', c.nm)) }, '🎲 Roll')));
   }
 });
+
+// Shared move rules (used by the button and by Robo). The only move is 'roll'.
+G.snakes.move = function (s, me, mv, nm) {
+  if (s.winners || s.turn !== me || mv !== 'roll') return false;
+  const d = 1 + rand(6); s.roll = d; let p = s.pos[me] + d, m = `${nm(me)} rolled ${d}`;
+  if (p > 100) { m += ' — need exactly ' + (100 - s.pos[me]) + ' to finish!'; p = s.pos[me]; }
+  else if (LAD[p]) { m += ` and climbed a ladder to ${LAD[p]}! 🪜`; p = LAD[p]; }
+  else if (SNK[p]) { m += ` and slid down a snake to ${SNK[p]}. 🐍`; p = SNK[p]; }
+  s.pos[me] = p;
+  if (p === 100) { s.winners = [me]; s.msg = m; return; }
+  if (d === 6) m += ' Rolled a 6 — roll again!'; else s.turn = (s.turn + 1) % s.pos.length;
+  s.msg = m;
+};
 
 // ---------- 16. Ludo Race ----------
 const RING = (() => { const a = []; for (let c = 0; c <= 10; c++) a.push([0, c]); for (let r = 1; r <= 10; r++) a.push([r, 10]); for (let c = 9; c >= 0; c--) a.push([10, c]); for (let r = 9; r >= 1; r--) a.push([r, 0]); return a; })();
@@ -243,15 +260,7 @@ reg({
     c.el.append(board);
     if (!c.my) return;
     if (s.phase === 'roll') {
-      c.el2.append(h('div', { class: 'row c mt' }, h('button', {
-        class: 'btn', onclick: () => c.act(s => {
-          if (s.winners || s.turn !== c.me || s.phase !== 'roll') return false;
-          const d = 1 + rand(6); s.die = d;
-          const mv = [0, 1, 2].filter(t => ldCan(s, c.me, t, d));
-          if (!mv.length) { s.msg = `${c.nm(c.me)} rolled ${d} — no moves${d === 6 ? '' : ''}.`; if (d !== 6) s.turn = (s.turn + 1) % n; }
-          else { s.phase = 'move'; s.msg = null; }
-        })
-      }, '🎲 Roll')));
+      c.el2.append(h('div', { class: 'row c mt' }, h('button', { class: 'btn', onclick: () => c.act(s => G.ludo.move(s, c.me, 'roll', c.nm)) }, '🎲 Roll')));
       c.el2.append(h('p', { class: 'muted center' }, 'Roll a 6 to move a token out of base. Get all 3 tokens around the board and home!'));
     } else {
       c.say(`You rolled ${s.die} — pick a token`);
@@ -259,22 +268,36 @@ reg({
         const p = s.tok[c.me][t], ok = ldCan(s, c.me, t, s.die);
         const where = p === -1 ? 'in base' : p === LFIN ? 'home' : p >= 40 ? 'home lane' : 'step ' + (p + 1);
         return h('button', {
-          class: 'btn ' + (ok ? '' : 'sec'), disabled: !ok, onclick: () => c.act(s => {
-            if (s.winners || s.turn !== c.me || s.phase !== 'move' || !ldCan(s, c.me, t, s.die)) return false;
-            let q = s.tok[c.me][t]; q = q === -1 ? 0 : Math.min(q + s.die, LFIN); s.tok[c.me][t] = q;
-            let m = '';
-            if (q < 40) { const a = ldAbs(n, c.me, q); for (let j = 0; j < n; j++) if (j !== c.me) s.tok[j].forEach((x, u) => { if (x >= 0 && x < 40 && ldAbs(n, j, x) === a) { s.tok[j][u] = -1; m = `${c.nm(c.me)} bumped ${c.nm(j)} back to base! 💥`; } }); }
-            if (q === LFIN) m = (m ? m + ' ' : '') + `Token ${t + 1} made it home! 🏠`;
-            if (s.tok[c.me].every(x => x === LFIN)) { s.winners = [c.me]; s.msg = m; return; }
-            s.phase = 'roll';
-            if (s.die === 6) m = (m ? m + ' ' : '') + 'Rolled a 6 — roll again!'; else s.turn = (s.turn + 1) % n;
-            s.msg = m || null;
-          })
+          class: 'btn ' + (ok ? '' : 'sec'), disabled: !ok, onclick: () => c.act(s => G.ludo.move(s, c.me, t, c.nm))
         }, h('span', { class: 'tok', style: { background: SEAT[c.me], width: '18px', height: '18px', fontSize: '11px' } }, t + 1), ' ', where);
       })));
     }
   }
 });
+
+// Shared move rules (used by the buttons and by Robo). mv = 'roll', or a token number 0-2 to move after rolling.
+G.ludo.move = function (s, me, mv, nm) {
+  if (s.winners || s.turn !== me) return false;
+  const n = s.tok.length;
+  if (mv === 'roll') {
+    if (s.phase !== 'roll') return false;
+    const d = 1 + rand(6); s.die = d;
+    const mv2 = [0, 1, 2].filter(t => ldCan(s, me, t, d));
+    if (!mv2.length) { s.msg = `${nm(me)} rolled ${d} — no moves.`; if (d !== 6) s.turn = (s.turn + 1) % n; }
+    else { s.phase = 'move'; s.msg = null; }
+    return;
+  }
+  const t = mv;
+  if (s.phase !== 'move' || ![0, 1, 2].includes(t) || !ldCan(s, me, t, s.die)) return false;
+  let q = s.tok[me][t]; q = q === -1 ? 0 : Math.min(q + s.die, LFIN); s.tok[me][t] = q;
+  let m = '';
+  if (q < 40) { const a = ldAbs(n, me, q); for (let j = 0; j < n; j++) if (j !== me) s.tok[j].forEach((x, u) => { if (x >= 0 && x < 40 && ldAbs(n, j, x) === a) { s.tok[j][u] = -1; m = `${nm(me)} bumped ${nm(j)} back to base! 💥`; } }); }
+  if (q === LFIN) m = (m ? m + ' ' : '') + `Token ${t + 1} made it home! 🏠`;
+  if (s.tok[me].every(x => x === LFIN)) { s.winners = [me]; s.msg = m; return; }
+  s.phase = 'roll';
+  if (s.die === 6) m = (m ? m + ' ' : '') + 'Rolled a 6 — roll again!'; else s.turn = (s.turn + 1) % n;
+  s.msg = m || null;
+};
 
 // ---------- 17. Crazy Eights ----------
 const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -296,27 +319,40 @@ reg({
       h('div', { class: 'center' }, cardEl(top, 'big'), h('div', { class: 'muted' }, 'Suit: ', h('b', { style: { color: s.suit === '♥' || s.suit === '♦' ? 'var(--red)' : 'var(--text)', fontSize: '20px' } }, s.suit)))));
     if (c.me < 0) return;
     const hand = s.hands[c.me];
-    const play = (idx, suit) => { ui.eight = null; c.act(s => {
-      if (s.winners || s.turn !== c.me) return false;
-      const t = s.discard[s.discard.length - 1], cd = s.hands[c.me][idx];
-      if (!cd || !(cd.r === '8' || cd.r === t.r || cd.s === s.suit)) return false;
-      s.hands[c.me].splice(idx, 1); s.discard.push(cd); s.suit = cd.r === '8' ? suit : cd.s; s.drew = false;
-      s.msg = cd.r === '8' ? `${c.nm(c.me)} played a crazy 8 — suit is now ${suit}!` : null;
-      if (!s.hands[c.me].length) s.winners = [c.me]; else s.turn = (s.turn + 1) % c.n;
-      if (s.hands[c.me].length === 1 && !s.winners) s.msg = (s.msg ? s.msg + ' ' : '') + `${c.nm(c.me)} has ONE card left!`;
-    }); };
+    const play = (idx, suit) => { ui.eight = null; c.act(s => G.eights.move(s, c.me, { play: idx, suit }, c.nm)); };
     if (ui.eight != null && c.my) {
       c.el2.append(h('div', { class: 'panel center mt' }, h('b', null, 'Crazy 8! Pick the new suit:'), h('div', { class: 'row c mt' }, SUITS.map(su => h('button', { class: 'btn sec', style: { fontSize: '28px', color: su === '♥' || su === '♦' ? 'var(--red)' : 'var(--text)' }, onclick: () => play(ui.eight, su) }, su)))));
     }
     c.el2.append(h('div', { class: 'hand' }, hand.map((cd, i) => cardEl(cd, c.my ? (can(cd) ? 'ok' : 'no') : '', () => { if (!c.my || !can(cd)) return; if (cd.r === '8') { ui.eight = i; render(); } else play(i); }))));
     if (c.my) {
       c.el2.append(h('div', { class: 'row c mt' },
-        h('button', { class: 'btn sec', disabled: s.drew, onclick: () => c.act(s => { if (s.winners || s.turn !== c.me || s.drew) return false; if (!s.draw.length) { const t = s.discard.pop(); s.draw = shuffle(s.discard); s.discard = [t]; } if (s.draw.length) s.hands[c.me].push(s.draw.pop()); s.drew = true; }) }, '🂠 Draw a card'),
-        h('button', { class: 'btn sec', disabled: !s.drew, onclick: () => c.act(s => { if (s.winners || s.turn !== c.me || !s.drew) return false; s.drew = false; s.msg = `${c.nm(c.me)} passed.`; s.turn = (s.turn + 1) % c.n; }) }, 'Pass ➡️')));
+        h('button', { class: 'btn sec', disabled: s.drew, onclick: () => c.act(s => G.eights.move(s, c.me, 'draw', c.nm)) }, '🂠 Draw a card'),
+        h('button', { class: 'btn sec', disabled: !s.drew, onclick: () => c.act(s => G.eights.move(s, c.me, 'pass', c.nm)) }, 'Pass ➡️')));
       c.el2.append(h('p', { class: 'muted center' }, s.drew ? 'Play a glowing card or pass.' : 'Play a glowing card, or draw one.'));
     }
   }
 });
+
+// Shared move rules (used by the cards and by Robo). mv = { play: cardIndex, suit } (suit only for an 8), 'draw' or 'pass'.
+G.eights.move = function (s, me, mv, nm) {
+  if (s.winners || s.turn !== me) return false;
+  const n = s.hands.length;
+  if (mv === 'draw') {
+    if (s.drew) return false;
+    if (!s.draw.length) { const t = s.discard.pop(); s.draw = shuffle(s.discard); s.discard = [t]; }
+    if (s.draw.length) s.hands[me].push(s.draw.pop());
+    s.drew = true; return;
+  }
+  if (mv === 'pass') { if (!s.drew) return false; s.drew = false; s.msg = `${nm(me)} passed.`; s.turn = (s.turn + 1) % n; return; }
+  if (!mv || mv.play == null) return false;
+  const t = s.discard[s.discard.length - 1], cd = s.hands[me][mv.play];
+  if (!cd || !(cd.r === '8' || cd.r === t.r || cd.s === s.suit)) return false;
+  if (cd.r === '8' && !SUITS.includes(mv.suit)) return false;
+  s.hands[me].splice(mv.play, 1); s.discard.push(cd); s.suit = cd.r === '8' ? mv.suit : cd.s; s.drew = false;
+  s.msg = cd.r === '8' ? `${nm(me)} played a crazy 8 — suit is now ${mv.suit}!` : null;
+  if (!s.hands[me].length) s.winners = [me]; else s.turn = (s.turn + 1) % n;
+  if (s.hands[me].length === 1 && !s.winners) s.msg = (s.msg ? s.msg + ' ' : '') + `${nm(me)} has ONE card left!`;
+};
 
 // ---------- 18. Draw & Guess ----------
 const DG_WORDS = 'cat,dog,fish,house,tree,sun,moon,star,car,boat,rocket,pizza,apple,banana,snake,bird,flower,cake,robot,dragon,castle,rainbow,ball,shoe,hat,glasses,balloon,train,bike,horse,frog,spider,ghost,crown,guitar,clock,phone,book,chair,bed,cloud,umbrella,turtle,penguin,elephant,giraffe,octopus,whale,dinosaur,ice cream,donut,cookie,burger,kite,tent,volcano,island,bridge,ladder,key,door,lamp,candle,snowman,pumpkin,mushroom,cactus,bee,butterfly,owl,lion,monkey,pirate,sword,bone,cheese,carrot,heart,tooth,soccer ball,basketball,airplane,bus,shark,unicorn,mermaid,alien,cupcake,popcorn,bat,hamburger,sandwich,crab,trophy,present,skateboard,helicopter,lighthouse,spaceship,igloo'.split(',');
@@ -447,7 +483,7 @@ reg({
       if (me < 0) return;
       if (s.code[me]) { c.el.append(h('div', { class: 'panel center' }, h('div', { class: 'muted' }, 'Your secret code'), h('div', { class: 'pegs', style: { fontSize: '36px' } }, s.code[me].map(k => CB[k])), h('p', null, 'Waiting for the other player…'))); return; }
       c.say('Make a secret code of 4 colors');
-      picker('Tap 4 colors (repeats OK)', p => c.act(s => { if (s.code[me]) return false; s.code[me] = p; if (s.code.every(Boolean)) { s.phase = 'play'; s.msg = 'Codes set — start cracking! 🔐'; } }));
+      picker('Tap 4 colors (repeats OK)', p => c.act(s => G.codebreaker.move(s, me, { set: p }, c.nm)));
       return;
     }
     const board = pl => h('div', { class: 'panel', style: { marginBottom: '8px' } }, h('b', null, pl === me ? 'Your guesses' : `${c.nm(pl)}'s guesses`),
@@ -455,18 +491,24 @@ reg({
     if (me >= 0) { c.el.append(board(me), board(1 - me)); c.el.append(h('p', { class: 'muted center', style: { fontSize: '13px' } }, '⚫ = right color, right spot · ⚪ = right color, wrong spot')); }
     else c.el.append(board(0), board(1));
     if (s.winners && me >= 0) c.el.append(h('p', { class: 'center' }, 'Their code was ', s.code[1 - me].map(k => CB[k]).join('')));
-    if (c.my) picker('Your guess', p => c.act(s => {
-      if (s.winners || s.turn !== me || s.phase !== 'play') return false;
-      const [b, w] = cbScore(p, s.code[1 - me]); s.guesses[me].push({ g: p, b, w });
-      const o = 1 - me;
-      if (s.cracked != null) { // last chance to tie after the other player cracked it
-        if (b === 4) { s.winners = []; s.msg = `${c.nm(me)} cracked it too — it's a tie! 🤝`; }
-        else { s.winners = [s.cracked]; s.msg = `${c.nm(s.cracked)} wins — they cracked the code first! 🔓`; }
-      }
-      else if (b === 4 && s.guesses[me].length > s.guesses[o].length) { s.cracked = me; s.turn = o; s.msg = `${c.nm(me)} cracked the code! ${c.nm(o)} gets one last try to tie…`; }
-      else if (b === 4) { s.winners = [me]; s.msg = `${c.nm(me)} cracked the code! 🔓`; }
-      else if (s.guesses[0].length >= 10 && s.guesses[1].length >= 10) { s.winners = []; s.msg = 'Nobody cracked it!'; }
-      else s.turn = o;
-    }));
+    if (c.my) picker('Your guess', p => c.act(s => G.codebreaker.move(s, me, { guess: p }, c.nm)));
   }
 });
+
+// Shared move rules (used by the color picker and by Robo). mv = { set: [4 colors] } or { guess: [4 colors] }.
+G.codebreaker.move = function (s, me, mv, nm) {
+  if (s.winners || !mv) return false;
+  const ok = a => Array.isArray(a) && a.length === 4 && a.every(k => Number.isInteger(k) && k >= 0 && k < CB.length);
+  if (mv.set) { if (s.phase !== 'set' || s.code[me] || !ok(mv.set)) return false; s.code[me] = mv.set.slice(); if (s.code.every(Boolean)) { s.phase = 'play'; s.msg = 'Codes set — start cracking! 🔐'; } return; }
+  const p = mv.guess; if (s.turn !== me || s.phase !== 'play' || !ok(p)) return false;
+  const [b, w] = cbScore(p, s.code[1 - me]); s.guesses[me].push({ g: p.slice(), b, w });
+  const o = 1 - me;
+  if (s.cracked != null) { // last chance to tie after the other player cracked it
+    if (b === 4) { s.winners = []; s.msg = `${nm(me)} cracked it too — it's a tie! 🤝`; }
+    else { s.winners = [s.cracked]; s.msg = `${nm(s.cracked)} wins — they cracked the code first! 🔓`; }
+  }
+  else if (b === 4 && s.guesses[me].length > s.guesses[o].length) { s.cracked = me; s.turn = o; s.msg = `${nm(me)} cracked the code! ${nm(o)} gets one last try to tie…`; }
+  else if (b === 4) { s.winners = [me]; s.msg = `${nm(me)} cracked the code! 🔓`; }
+  else if (s.guesses[0].length >= 10 && s.guesses[1].length >= 10) { s.winners = []; s.msg = 'Nobody cracked it!'; }
+  else s.turn = o;
+};

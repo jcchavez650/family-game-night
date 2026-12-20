@@ -214,11 +214,12 @@ reg({
     const sunk = (pl, k) => s.ships[pl].some(sh => sh.includes(k) && sh.every(x => s.shots[pl][x] === 2));
     const fleet = (pl, small) => grid(10, 10, (r, col) => {
       const k = r * 10 + col, ship = s.ships[pl].some(sh => sh.includes(k)), sh = s.shots[pl][k];
-      return h('div', { class: 'cell' + (ship ? ' ship' : '') + (sh === 2 ? (sunk(pl, k) ? ' sunk' : ' hit') : sh === 1 ? ' miss' : '') }, sh === 2 ? '💥' : null);
+      return h('div', { class: 'cell' + (ship ? ' ship' : '') + (sh === 2 ? (sunk(pl, k) ? ' sunk' : ' hit') : sh === 1 ? ' miss' : '') });
     }, 'sea' + (small ? ' small' : ''));
+    const fleetBoats = (pl, small) => bsAddBoats(fleet(pl, small), s.ships[pl], s.shots[pl], { color: SEAT[pl] });
     if (s.phase === 'setup') {
       if (me < 0) { c.el.append(h('p', { class: 'center' }, 'Players are placing their ships…')); return; }
-      if (s.ready[me]) c.el.append(h('h3', { class: 'center' }, 'Your fleet'), fleet(me));
+      if (s.ready[me]) c.el.append(h('h3', { class: 'center' }, 'Your fleet'), fleetBoats(me));
       else {
         // Arrange your own fleet: tap a ship to pick it up, tap water to move it, Rotate to turn it.
         const ui = c.ui, mine = s.ships[me];
@@ -244,6 +245,7 @@ reg({
             }
           });
         }, 'sea'));
+        bsAddBoats(c.el.lastChild, mine, null, { color: SEAT[me], sel: ui.sel });
         const rot = () => {
           if (ui.sel == null) return toast('Tap a ship first');
           const sh = mine[ui.sel], cells = fit(mine, ui.sel, sh[0] / 10 | 0, sh[0] % 10, !isHz(sh));
@@ -266,9 +268,10 @@ reg({
       return h('button', {
         class: 'cell' + (sh === 2 ? (sunk(o, k) ? ' sunk' : ' hit') : sh === 1 ? ' miss' : (showShip ? ' ship' : '')),
         onclick: () => c.my && !sh && c.act(s => G.battleship.move(s, me, k, c.nm))
-      }, sh === 2 ? '💥' : null);
+      }, sh === 2 && !sunk(o, k) ? '💥' : null);
     }, 'sea'));
-    c.el2.append(h('h3', { class: 'center mt' }, me >= 0 ? 'Your fleet' : 'Player 1 fleet'), fleet(view, true));
+    bsAddBoats(c.el.lastChild, s.ships[o], s.shots[o], { color: SEAT[o], only: (i, isSunk) => isSunk || !!s.winners });
+    c.el2.append(h('h3', { class: 'center mt' }, me >= 0 ? 'Your fleet' : 'Player 1 fleet'), fleetBoats(view, true));
   }
 });
 
@@ -347,7 +350,7 @@ reg({
   render(c) {
     const s = c.s, mv = c.my ? rvMoves(s.b, c.me) : [];
     const tap = i => c.my && mv.includes(i) && c.act(s => G.reversi.move(s, c.me, i, c.nm));
-    c.el.append(grid(8, 8, (r, col) => { const i = r * 8 + col, v = s.b[i]; return h('button', { class: 'cell' + (s.last === i ? ' last' : ''), style: { background: '#1f7a4a', borderRadius: '3px' }, onclick: () => tap(i) }, v != null ? dot(SEAT[v]) : (mv.includes(i) ? h('div', { class: 'hint' }) : null)); }, ''));
+    c.el.append(grid(8, 8, (r, col) => { const i = r * 8 + col, v = s.b[i]; return h('button', { class: 'cell' + (s.last === i ? ' last' : ''), onclick: () => tap(i) }, v != null ? dot(SEAT[v]) : (mv.includes(i) ? h('div', { class: 'hint' }) : null)); }, 'reversi'));
   }
 });
 
@@ -363,7 +366,7 @@ reg({
     const bottom = me === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
     const top = me === 0 ? [12, 11, 10, 9, 8, 7] : [5, 4, 3, 2, 1, 0];
     const myStore = me === 0 ? 6 : 13, thStore = me === 0 ? 13 : 6;
-    const pit = (k, cls, style) => h('button', { class: 'pit ' + (cls || '') + (c.my && mine(k) && s.p[k] ? ' go' : ''), style, onclick: () => c.my && mine(k) && s.p[k] && sow(k) }, s.p[k], h('div', { class: 'seeds' }, '●'.repeat(Math.min(s.p[k], 15))));
+    const pit = (k, cls, style) => h('button', { class: 'pit ' + (cls || '') + (c.my && mine(k) && s.p[k] ? ' go' : ''), style, onclick: () => c.my && mine(k) && s.p[k] && sow(k) }, h('span', { class: 'pitn' }, s.p[k]), stones(s.p[k], k));
     const b = h('div', { class: 'mancala' });
     b.append(pit(thStore, 'store', { gridColumn: '1', gridRow: '1 / span 2' }));
     top.forEach((k, j) => b.append(pit(k, '', { gridColumn: String(j + 2), gridRow: '1' })));

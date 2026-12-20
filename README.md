@@ -13,6 +13,7 @@ Open the GitHub Pages link on each phone → Share → **Add to Home Screen** �
 | Path | What |
 |---|---|
 | `index.html` | The built app (served by GitHub Pages). **Generated — don't edit by hand.** |
+| `fonts/` | Fredoka font (SIL Open Font License, see `fonts/OFL.txt`) |
 | `src/` | Source: `core.js` (rooms, sync, views), `games1.js` / `games2.js` (the 20 turn-based games), `games3.js` (Hippo Chomp, real-time; Tumble Tower, block-pulling; Fix-It Bot, steady-hand), `moves.gen.js` (shared move rules used by people and bots), `bots.js` (computer players), `extras.js` (push, chat, sounds, badges, scoreboard), `style.css`, `template.html` |
 | `sw.js`, `manifest.json`, `icon*` | Service worker (push notifications) and home-screen app files |
 | `supabase/` | Database schema and the `fg-notify` edge function (both already deployed) |

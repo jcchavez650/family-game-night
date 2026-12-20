@@ -262,3 +262,148 @@ canvas.tower{width:auto;height:min(54vh,540px);max-width:100%;aspect-ratio:360/5
 .tt-thumb{position:absolute;top:4px;left:0;width:56px;height:56px;border-radius:28px;background:#ffcc00;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 2px 6px #0004;pointer-events:none}
 /* Fix-It Bot */
 canvas.fixit{width:auto;height:min(52vh,490px);max-width:100%;aspect-ratio:360/490;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+
+/* ================= Toy-box look (original theme) ================= */
+@font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--bg:#fff4e0;--card:#fffdf8;--fill:rgba(255,166,77,.16);--acc:#ff7a1a;--good:#2fbf71;--text:#3b2416;--dim:rgba(91,58,34,.62);--radius:22px;
+ --shadow:0 2px 0 rgba(160,90,30,.10),0 10px 24px rgba(160,90,30,.14);--bar:rgba(255,244,224,.82);--cell:#f3e3c7}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1430;--card:#2a2046;--card2:#3a2d5e;--fill:rgba(255,190,120,.14);--acc:#ffa24a;--text:#fff3e6;--dim:rgba(255,236,214,.62);
+ --shadow:0 2px 0 rgba(0,0,0,.35),0 10px 24px rgba(0,0,0,.35);--bar:rgba(27,20,48,.82);--cell:#3a2d5e}}
+html,body{font-family:Fredoka,"Baloo 2","Nunito",ui-rounded,system-ui,sans-serif;letter-spacing:0}
+body{background:radial-gradient(120% 60% at 50% -10%,#ffe0a8 0%,transparent 60%),linear-gradient(#fff4e0,#ffe9c9) fixed}
+@media (prefers-color-scheme:dark){body{background:radial-gradient(120% 60% at 50% -10%,#3c2a6e 0%,transparent 60%),linear-gradient(#1b1430,#120d22) fixed}}
+h1,h2,h3,.sect,.top h1,.gcard b,.btn{font-weight:600}
+.hero{align-items:center}
+.hero .hi h1{font-size:36px;font-weight:700;color:var(--acc);text-shadow:0 3px 0 rgba(160,70,0,.15)}
+.bixwrap{display:inline-flex;line-height:0}
+.hero .bixwrap{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+/* candy buttons: glossy, with a thick bottom edge that squashes when pressed */
+.btn{border-radius:18px;background:linear-gradient(#ffa24a,#ff7a1a);box-shadow:0 5px 0 #c9560a,0 8px 16px rgba(201,86,10,.25);text-shadow:0 1px 0 rgba(0,0,0,.15);position:relative;transform:translateY(0)}
+.btn::after{content:"";position:absolute;left:10%;right:10%;top:4px;height:38%;border-radius:12px;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,0));pointer-events:none}
+.btn:active{opacity:1;transform:translateY(4px) scaleX(1.02);box-shadow:0 1px 0 #c9560a,0 3px 8px rgba(201,86,10,.2)}
+.btn.good{background:linear-gradient(#5ee39a,#2fbf71);box-shadow:0 5px 0 #1f8a50,0 8px 16px rgba(31,138,80,.25)}
+.btn.bad{background:linear-gradient(#ff8a80,#ff4f45);box-shadow:0 5px 0 #c4271e}
+.btn.sec{background:var(--card);color:var(--acc);box-shadow:0 4px 0 rgba(160,90,30,.18),0 6px 12px rgba(160,90,30,.10)}
+.btn.sec::after{display:none}
+.panel,.joincard,.mine,.gcard{border-radius:24px}
+/* game tiles look like shiny toys */
+.gcard{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.gcard:active{transform:scale(.95);opacity:1}
+.gcard .e,.mrow .e{border-radius:18px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.75),rgba(255,255,255,0) 45%),var(--hue);box-shadow:inset 0 -4px 0 rgba(0,0,0,.14),0 4px 8px rgba(0,0,0,.12)}
+.gcard .e{width:60px;height:60px;font-size:34px}
+.gcard .e{animation:none}
+.gcard:hover .e{animation:wiggle .5s}
+@keyframes wiggle{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+/* glossy round pieces with a little thickness */
+.piece{background-image:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0,rgba(255,255,255,.25) 22%,rgba(255,255,255,0) 45%),radial-gradient(circle at 50% 120%,rgba(0,0,0,.35),rgba(0,0,0,0) 60%);
+ box-shadow:0 4px 0 rgba(0,0,0,.28),0 7px 10px rgba(0,0,0,.25),inset 0 -3px 0 rgba(0,0,0,.12)}
+/* squash-and-stretch when a piece lands */
+@keyframes squash{0%{transform:translateY(-38%) scale(.85,1.15)}55%{transform:translateY(0) scale(1.18,.82)}75%{transform:scale(.94,1.06)}100%{transform:scale(1)}}
+.anim .cell.lastmv .piece,.anim .cell.last .piece{animation:squash .5s cubic-bezier(.3,1.3,.5,1)}
+/* Checkers: a chunky wooden toy board */
+.checker{border-radius:20px;overflow:hidden;border:10px solid #a0612b;box-shadow:inset 0 0 0 2px #7a4419,0 6px 0 #6b3a14,0 14px 24px rgba(107,58,20,.35);background:#a0612b}
+.cell.dk{background:radial-gradient(circle at 30% 30%,#c98b52,#a86b35)}.cell.lt{background:radial-gradient(circle at 30% 30%,#fbe7c4,#efd1a0)}
+.checker .piece{width:78%;height:78%}
+.checker .piece span,.checker .piece{font-size:min(5vw,24px)}
+/* Battleship: cartoon ocean */
+.sea{background:linear-gradient(#5fd3ff,#1e9be8);padding:6px;border-radius:18px;box-shadow:inset 0 3px 0 rgba(255,255,255,.35),0 6px 0 #1170b0,0 12px 20px rgba(17,112,176,.3);gap:3px}
+.sea .cell{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),rgba(255,255,255,0) 50%),#3db7f5;border-radius:8px;box-shadow:inset 0 -2px 0 rgba(0,60,120,.18)}
+.sea .cell.ship{background:linear-gradient(#cfd8dc,#90a4ae);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(0,0,0,.2)}
+.sea .cell.ship.sel{background:linear-gradient(#ffd27a,#ff9f1c)}
+.sea .cell.hit{background:radial-gradient(circle,#fff176 0,#ff9800 45%,#e53935 100%);box-shadow:0 0 10px #ff9800aa}
+.sea .cell.sunk{background:radial-gradient(circle,#ff7043,#6d1b0f)}
+.sea .cell.miss::after{width:44%;height:44%;background:none;border:3px solid #fff;opacity:.9}
+.anim .sea .cell.miss::after{animation:splash .6s ease-out}
+@keyframes splash{0%{transform:scale(.2);opacity:1}100%{transform:scale(1);opacity:.9}}
+/* Mancala: carved wooden board with shiny marbles */
+.mancala{background:linear-gradient(#c98b52,#9c5f2c);border-radius:34px;box-shadow:inset 0 3px 0 rgba(255,255,255,.3),0 7px 0 #6b3a14,0 16px 26px rgba(107,58,20,.35);padding:12px}
+.pit{background:radial-gradient(circle at 50% 35%,#6e4120,#4e2b12);box-shadow:inset 0 6px 10px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.18);position:relative;overflow:hidden}
+.pit.go{box-shadow:inset 0 6px 10px rgba(0,0,0,.55),0 0 0 3px #ffd166,0 0 14px #ffd166aa}
+.pitn{position:absolute;top:3px;right:6px;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.35);border-radius:9px;padding:0 5px;z-index:1}
+.pit.store .pitn{font-size:15px;top:6px;right:50%;transform:translateX(50%)}
+.stones{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:2px;width:78%;height:78%}
+.stones i{width:30%;aspect-ratio:1;border-radius:50%;box-shadow:inset -1px -2px 0 rgba(0,0,0,.25),0 1px 1px rgba(0,0,0,.4);background-image:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9),rgba(255,255,255,0) 45%)!important;background-blend-mode:normal}
+.pit.store .stones i{width:26%}
+/* Hangman: Bix and the balloon bunch */
+.balloonbox{position:relative;max-width:320px;margin:0 auto}
+.bscene{width:100%;display:block}
+.bscene .bal{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.anim .bscene .popd{animation:pop .4s}
+.bscene-bix{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%)}
+.balloonbox.lost .bscene-bix{animation:none}
+/* result card */
+.result .bixwrap{animation:hop .9s cubic-bezier(.3,1.5,.5,1) 2}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-14px) scale(.95,1.06)}60%{transform:translateY(0) scale(1.08,.92)}}
+.kbd button{border-radius:12px;box-shadow:0 3px 0 rgba(160,90,30,.25);font-weight:600!important}
+.kbd button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(160,90,30,.25)}
+/* Battleship boats */
+.sea{position:relative}
+.withboats .cell.ship{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),rgba(255,255,255,0) 50%),#3db7f5}
+.withboats .cell.ship.sel{box-shadow:none;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),rgba(255,255,255,0) 50%),#3db7f5}
+.boatlayer{position:absolute;inset:0;padding:inherit;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:inherit;pointer-events:none}
+.boat{position:relative;animation:boatbob 2.4s ease-in-out infinite alternate;filter:drop-shadow(0 3px 2px rgba(0,40,90,.35))}
+.boat svg{position:absolute;left:-2%;top:-34%;width:104%;height:150%;overflow:visible}
+.boat.v svg{left:-16%;top:-2%;width:150%;height:104%}
+@keyframes boatbob{from{transform:translateY(-1.5px) rotate(-.6deg)}to{transform:translateY(1.5px) rotate(.6deg)}}
+.boat.v{animation-name:boatbobv}
+@keyframes boatbobv{from{transform:translateX(-1.5px) rotate(.6deg)}to{transform:translateX(1.5px) rotate(-.6deg)}}
+.boat.sel{filter:drop-shadow(0 0 4px #ffb627) drop-shadow(0 0 8px #ffb627)}
+.boat.hurt .hullg{filter:saturate(.75)}
+.boat.sunk{animation:sink 1.6s ease-in forwards;filter:grayscale(.7) drop-shadow(0 2px 2px rgba(0,40,90,.3))}
+@keyframes sink{0%{transform:none;opacity:1}100%{transform:translateY(6%) rotate(-7deg) scale(.96);opacity:.62}}
+.boat.v.sunk{animation-name:sinkv}
+@keyframes sinkv{0%{transform:none;opacity:1}100%{transform:translateX(6%) rotate(7deg) scale(.96);opacity:.62}}
+.puff{fill:#e2e8f0;opacity:0;animation:puff 2.2s ease-out infinite}
+.puff.p2{animation-delay:.7s}.puff.p3{animation-delay:1.4s}
+@keyframes puff{0%{opacity:.85;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-26px,-22px) scale(1.6)}}
+.puff{transform-box:fill-box;transform-origin:center}
+.wake ellipse{fill:#fff;opacity:.7;animation:wake 1.8s ease-in-out infinite alternate}
+@keyframes wake{from{opacity:.25}to{opacity:.8}}
+.flag{transform-box:fill-box;transform-origin:0 50%;animation:flag .8s ease-in-out infinite alternate}
+@keyframes flag{from{transform:scaleX(1) skewY(0)}to{transform:scaleX(.85) skewY(6deg)}}
+.bubbles circle{animation:bubble 2s ease-out infinite}
+@keyframes bubble{0%{opacity:0;transform:translateY(10px)}40%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.bubbles circle{transform-box:fill-box}
+.flame{display:flex;align-items:center;justify-content:center;font-size:min(4.2vw,20px);animation:flick .35s ease-in-out infinite alternate;z-index:2;text-shadow:0 0 6px #ff9800}
+.sea.small .flame{font-size:min(3vw,13px)}
+@keyframes flick{from{transform:scale(.9) translateY(1px)}to{transform:scale(1.12) translateY(-1px)}}
+.sea .cell.hit{z-index:0}
+/* --- Toy look for the rest of the boards --- */
+/* Connect Four: chunky plastic frame with recessed holes */
+.blue{background:linear-gradient(#ffcf3a,#f5a300);box-shadow:inset 0 4px 0 rgba(255,255,255,.45),inset 0 -6px 0 rgba(160,90,0,.35),0 7px 0 #b36b00,0 14px 24px rgba(179,107,0,.3);border-radius:26px;padding:10px;gap:7px}
+.blue .cell{background:radial-gradient(circle at 50% 40%,#fff4d6,#f0d49a);box-shadow:inset 0 5px 7px rgba(140,80,0,.45)}
+.blue .piece{width:88%;height:88%}
+/* Tic-Tac-Toe: rounded toy blocks */
+.ttt .cell.big{background:linear-gradient(#fffdf8,#f7ead3);border-radius:22px;box-shadow:0 6px 0 #e3c99c,0 10px 16px rgba(160,90,30,.18);font-weight:700}
+.ttt .cell.big:active{transform:translateY(4px);box-shadow:0 2px 0 #e3c99c}
+/* Reversi: green felt inside a wooden frame */
+.reversi{background:#7a4419;padding:8px;border-radius:20px;gap:3px;box-shadow:inset 0 3px 0 rgba(255,255,255,.2),0 6px 0 #5a300f,0 14px 22px rgba(90,48,15,.3)}
+.reversi .cell{background:radial-gradient(circle at 35% 30%,#3fbf7a,#1f8a4f);border-radius:6px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+/* Gomoku: wooden board with grain */
+.gomoku{background:linear-gradient(#b7793f,#8f5a2b);padding:7px;border-radius:18px;box-shadow:0 6px 0 #6b3a14,0 12px 20px rgba(107,58,20,.3)}
+.gomoku .cell{background:repeating-linear-gradient(100deg,#e9c48c 0 7px,#e2b97c 7px 11px);border-radius:3px}
+/* Dots & Boxes: candy dots */
+.dots{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:6px}
+/* Memory: card backs with a star pattern */
+.memo .cell.back{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.55),rgba(255,255,255,0) 40%),linear-gradient(160deg,#ffb84d,#ff7a1a);box-shadow:0 5px 0 #c9560a,0 8px 14px rgba(201,86,10,.25)}
+.memo .cell.back::after{content:"★";width:auto;height:auto;border:0;color:rgba(255,255,255,.85);font-size:min(7vw,30px)}
+.memo .cell{border-radius:18px}
+/* Crazy Eights: rounder cards, orange backs */
+.card{border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.12),0 6px 12px rgba(0,0,0,.18)}
+.card.back{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.5),rgba(255,255,255,0) 40%),repeating-linear-gradient(45deg,#ff9a3c 0 7px,#ff7a1a 7px 14px)}
+/* Snakes & Ladders: pastel toy tiles */
+.snl{background:#fffdf8;padding:6px;border-radius:18px;box-shadow:var(--shadow);gap:3px}
+.snl .cell{border-radius:7px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.1)}
+.snl .n{color:rgba(60,30,10,.55);font-weight:600}
+/* Ludo: rounder, raised squares */
+.ludo .rc{border-radius:7px;box-shadow:0 2px 0 rgba(160,90,30,.18)}
+.ludo .mid{border-radius:20px}
+/* Pig dice and Rock Paper Scissors buttons pop */
+.dice{filter:drop-shadow(0 6px 4px rgba(0,0,0,.2))}
+button.rps{border-radius:22px!important;box-shadow:0 6px 0 #e3c99c,0 10px 16px rgba(160,90,30,.18)!important;transition:transform .15s}
+button.rps:active{transform:translateY(4px)}

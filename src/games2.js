@@ -31,7 +31,7 @@ reg({
     if (s.phase === 'pick') return pickWordUI(c, 'hm-pick', { ph: 'Secret word or phrase', max: 20, hint: true, ok: w => /[A-Z]/.test(w) && w.replace(/ /g, '').length >= 3, err: 'Use at least 3 letters', help: 'Type a word (or short phrase). The others will guess letters — 6 wrong guesses and the balloons are gone!' });
     const isSetter = c.me === s.setter;
     if (isSetter && !s.winners) c.say('Watch them guess your word! 👀');
-    c.el.append(h('div', { class: 'balloons' }, '🎈'.repeat(s.max - s.wrong) + '💨'.repeat(s.wrong)));
+    c.el.append(balloonScene(s.max - s.wrong, s.max, s.winners && s.wrong >= s.max));
     if (s.hint) c.el.append(h('p', { class: 'center muted' }, 'Hint: ', h('b', null, s.hint)));
     c.el.append(h('div', { class: 'word' }, s.word.split('').map(ch => ch === ' ' ? h('span', { class: 'sp' }) : h('span', { style: !s.guessed.includes(ch) && (isSetter || s.winners) ? { color: 'var(--dim)' } : null }, s.guessed.includes(ch) || isSetter || s.winners ? ch : ''))));
     const guess = L => c.act(s => {
@@ -210,7 +210,7 @@ reg({
     c.el.append(grid(10, 10, (rr, cc) => {
       const fb = 9 - rr, num = fb * 10 + (fb % 2 === 0 ? cc + 1 : 10 - cc);
       const here = s.pos.map((p, i) => p === num ? i : -1).filter(i => i >= 0);
-      return h('div', { class: 'cell', style: { background: LAD[num] ? '#2f7d4f' : SNK[num] ? '#8c2f39' : ((rr + cc) % 2 ? '#3a4080' : '#454c94') } },
+      return h('div', { class: 'cell', style: { background: LAD[num] ? '#b7f0c8' : SNK[num] ? '#ffc4cc' : ((rr + cc) % 2 ? '#ffe7b8' : '#cfeeff') } },
         h('div', { class: 'n' }, num), h('div', { class: 'ic' }, LAD[num] ? '🪜' + LAD[num] : SNK[num] ? '🐍' + SNK[num] : (num === 100 ? '🏁' : '')),
         h('div', { class: 'tk' }, here.map(i => c.players[i].emoji)));
     }, 'snl'));

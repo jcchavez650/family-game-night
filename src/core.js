@@ -27,7 +27,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i
 const range = n => [...Array(n).keys()];
 const clone = o => JSON.parse(JSON.stringify(o));
 function grid(R, C, fn, cls) { const g = h('div', { class: 'grid ' + (cls || ''), style: { gridTemplateColumns: `repeat(${C},1fr)` } }); for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) g.append(fn(r, c)); return g; }
-function dot(color, inner) { return h('div', { class: 'piece', style: { background: color } }, inner); }
+function dot(color, inner) { return h('div', { class: 'piece', style: { backgroundColor: color } }, inner); }
 function topScorers(sc) { const m = Math.max(...sc); return sc.map((v, i) => v === m ? i : -1).filter(i => i >= 0); }
 let toastT;
 function toast(msg) { let t = $('.toast'); if (!t) { t = h('div', { class: 'toast' }); document.body.append(t); } t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600); }
@@ -225,7 +225,7 @@ const hueOf = id => { const k = ORDER.indexOf(id) % HUES.length, [a, b] = HUES[k
 function renderHome(app) {
   const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  app.append(h('div', { class: 'hero' }, h('div', { class: 'hi' }, h('small', null, greet + ', ' + ME.name), h('h1', null, 'Game Night')), h('button', { class: 'avatar', onclick: () => renderProfile($('#app'), false) }, ME.emoji)));
+  app.append(h('div', { class: 'hero' }, bixSVG('cheer', 74), h('div', { class: 'hi' }, h('small', null, greet + ', ' + ME.name), h('h1', null, 'Game Night')), h('button', { class: 'avatar', onclick: () => renderProfile($('#app'), false) }, ME.emoji)));
   const inp = h('input', { class: 'codein', maxlength: 4, placeholder: 'CODE', autocapitalize: 'characters', autocomplete: 'off' });
   const go = () => { const c = inp.value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(c)) location.hash = '#/r/' + c; else toast('Enter the 4-letter code'); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -350,7 +350,7 @@ function renderRoom(app) {
   if (s.msg) status.append(h('div', { class: 'msg' }, s.msg));
   setTimeout(maybeBot, 0);
   if (s.winners) {
-    foot.append(h('div', { class: 'result' }, h('div', { style: { fontSize: '48px' } }, s.winners.includes(me) ? '🏆' : (s.winners.length ? '👏' : '🤝')), h('h2', null, s.winners.includes(me) ? 'You Won!' : (s.winners.length ? 'Good Game!' : 'Draw')), h('div', { class: 'row c' },
+    foot.append(h('div', { class: 'result' }, bixSVG(s.winners.includes(me) ? 'cheer' : (s.winners.length ? (me >= 0 ? 'sad' : 'happy') : 'think'), 92), h('h2', null, s.winners.includes(me) ? 'You Won!' : (s.winners.length ? 'Good Game!' : 'Draw')), h('div', { class: 'row c' },
       me >= 0 ? h('button', { class: 'btn', onclick: () => mutate(row.code, r => { if (!r.state.winners) return false; r.state = def.init(r.players.length, r.state, r.players); r.state._g = (s._g || 0) + 1; r.status = 'playing'; }) }, '🔁 Play again') : null,
       h('button', { class: 'btn sec', onclick: () => location.hash = '#/' }, 'Home'))));
   }
